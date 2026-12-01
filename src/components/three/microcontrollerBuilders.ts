@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { BoardModelId } from '../../data/hardware';
 
+export type SimState = Record<string, number | boolean | string | null | undefined>;
+
 export interface ProceduralSceneResult {
   group: THREE.Group;
-  update?: (elapsedSec: number, simState: Record<string, number | boolean | string>) => void;
+  update?: (elapsedSec: number, simState: SimState) => void;
 }
 
 function makeBox(

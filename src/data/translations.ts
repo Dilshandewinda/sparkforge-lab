@@ -50,6 +50,33 @@ export const UI_TEXT = {
     protocols: { en: 'Comms Bus (UART / I2C / SPI)', si: 'සන්නිවේදන ක්‍රම (UART / I2C / SPI)' },
     pid: { en: 'PID Control Tuning', si: 'PID පාලන පද්ධතිය' },
     power: { en: 'Voltage Divider & Power Lab', si: 'Voltage Divider සහ Power Lab' }
+  },
+  circuitViewer: {
+    title: { en: '3D INTERACTIVE CIRCUIT WORKBENCH', si: '3D සජීවී පරිපථ පුවරුව (WORKBENCH)' },
+    view3D: { en: '3D Interactive Circuit', si: '3D Interactive පරිපථය' },
+    view2D: { en: '2D Quick Schematic', si: '2D ඉක්මන් සටහන' },
+    pinLabelsOn: { en: 'Pin Labels ON', si: 'පින් නම් ON' },
+    pinLabelsOff: { en: 'Pin Labels OFF', si: 'පින් නම් OFF' },
+    dataFlowOn: { en: 'Data Flow ON', si: 'ඩේටා/විදුලි ප්‍රවාහය ON' },
+    dataFlowOff: { en: 'Data Flow OFF', si: 'ඩේටා/විදුලි ප්‍රවාහය OFF' },
+    tracingWire: { en: 'Tracing Wire', si: 'වයරය පෙන්වමින්' },
+    clearTrace: { en: 'Show All', si: 'සියල්ල පෙන්වන්න' },
+    traceHint: {
+      en: 'Hover or click any row to isolate & trace that 3D wire',
+      si: '3D තුළ වයරය වෙන්කර බැලීමට පේළියක් Hover හෝ Click කරන්න'
+    },
+    viewportHint: {
+      en: 'Drag: 360° Orbit • Scroll: Zoom • Hover/Click Wiring Rows to Trace',
+      si: 'Drag: 360° කරකවන්න • Scroll: Zoom • වයර් බැලීමට වගුවේ පේළි Hover/Click කරන්න'
+    },
+    dividerActive: {
+      en: '1kΩ + 2kΩ 3.3V Voltage Divider Active',
+      si: '1kΩ + 2kΩ 3.3V Voltage Divider සක්‍රීයයි'
+    },
+    internalWireless: {
+      en: 'ESP32 Built-in Wireless Active',
+      si: 'ESP32 Built-in Wireless සක්‍රීයයි'
+    }
   }
 };
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -15,12 +15,21 @@ import {
   ArrowRight,
   Square,
   Shield,
-  Sparkles
+  Sparkles,
+  Box,
+  GitBranch,
+  Tag,
+  Activity,
+  X,
+  Crosshair
 } from 'lucide-react';
 import { useAcademy } from '../../context/AcademyContext';
 import { MISSIONS, MissionData, WireRow } from '../../data/missions';
+import { UI_TEXT } from '../../data/translations';
 import { BoardType, EnvType } from '../../types';
 import { soundEngine } from '../../utils/soundEngine';
+import { ThreeViewport } from '../three/ThreeViewport';
+import { buildMissionCircuitScene } from '../three/circuitBuilder';
 
 const WIRE_COLOR_HEX: Record<WireRow['wireColor'], string> = {
   red: '#EF4444',
@@ -466,6 +475,13 @@ export const MissionHangarTab: React.FC = () => {
   const [env, setEnv] = useState<EnvType>('arduino');
   const [copied, setCopied] = useState<boolean>(false);
 
+  // Interactive 3D Circuit Viewer Controls
+  const [circuitView, setCircuitView] = useState<'3d' | '2d'>('3d');
+  const [showPinLabels, setShowPinLabels] = useState<boolean>(true);
+  const [animateFlow, setAnimateFlow] = useState<boolean>(true);
+  const [hoveredWireIndex, setHoveredWireIndex] = useState<number | null>(null);
+  const [lockedWireIndex, setLockedWireIndex] = useState<number | null>(null);
+
   // Sync default filter when user switches global Cadet <-> Engineer mode
   useEffect(() => {
     if (mode === 'engineer') {
@@ -483,6 +499,37 @@ export const MissionHangarTab: React.FC = () => {
   const wiring = mission.wiring[board];
   const codeText = mission.code[board];
   const blocks = mission.pictoBlocks[board];
+
+  // Clear isolated wire trace whenever Mission or Board switches
+  useEffect(() => {
+    setHoveredWireIndex(null);
+    setLockedWireIndex(null);
+  }, [mission.id, board]);
+
+  const highlightedWireIndex = hoveredWireIndex ?? lockedWireIndex;
+
+  const buildCircuit = useCallback(
+    () => buildMissionCircuitScene(mission.id, board),
+    [mission.id, board]
+  );
+
+  const circuitSimState = useMemo(
+    () => ({
+      showPinLabels,
+      animateFlow,
+      highlightedWireIndex
+    }),
+    [showPinLabels, animateFlow, highlightedWireIndex]
+  );
+
+  const hasVoltageDivider =
+    (board === 'esp32' && ['mission-03', 'mission-05', 'mission-07', 'mission-10'].includes(mission.id)) ||
+    (board === 'uno' && mission.id === 'mission-06');
+
+  const hasBuiltInWireless =
+    board === 'esp32' && (mission.id === 'mission-06' || mission.id === 'mission-10');
+
+  const cv = UI_TEXT.circuitViewer;
 
   const handleCopy = () => {
     navigator.clipboard?.writeText(codeText).catch(() => {});
@@ -659,115 +706,312 @@ export const MissionHangarTab: React.FC = () => {
           </div>
         </div>
 
-        {/* Grid: Components + Wiring + Dynamic SVG Circuit Diagram */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-7 space-y-4">
-            {/* Components Checklist */}
-            <div className="rounded-xl border border-slate-700/80 bg-[#070B14]/80 p-4">
-              <h3 className="font-rajdhani text-xs font-bold uppercase tracking-widest text-energon mb-2 flex items-center gap-1.5">
-                <Wrench className="h-3.5 w-3.5" /> {lang === 'en' ? 'REQUIRED HARDWARE CHECKLIST' : 'අවශ්‍ය උපකරණ ලැයිස්තුව'}
-              </h3>
-              <ul className="space-y-1.5 text-xs md:text-sm text-slate-200">
-                {mission.components.map((c, idx) => (
-                  <li key={idx} className="flex items-center gap-2">
-                    <span className="h-1.5 w-1.5 rounded-full bg-spark shrink-0" />
-                    {c[lang]}
-                  </li>
-                ))}
-              </ul>
+        {/* Interactive 3D Circuit Workbench + Synced Pin-to-Pin Wiring Matrix */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Left 7 Cols: 3D Interactive Circuit Viewer / 2D Quick Schematic */}
+          <div className="lg:col-span-7 rounded-xl border border-energon/35 bg-[#070B14]/95 p-4 space-y-3">
+            {/* Header Row: Title + 3D/2D View Toggle */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-rajdhani text-xs font-bold uppercase tracking-widest text-energon">
+                  {cv.title[lang]} ({board.toUpperCase()})
+                </span>
+                {hasVoltageDivider && (
+                  <span className="rounded border border-matrixGreen/45 bg-matrixGreen/15 px-2 py-0.5 text-[10px] font-mono font-bold text-matrixGreen">
+                    {cv.dividerActive[lang]}
+                  </span>
+                )}
+                {hasBuiltInWireless && (
+                  <span className="rounded border border-purple-400/45 bg-purple-500/15 px-2 py-0.5 text-[10px] font-mono font-bold text-purple-300">
+                    {cv.internalWireless[lang]}
+                  </span>
+                )}
+              </div>
+
+              {/* View Mode Switcher: 3D Interactive Circuit vs 2D Quick Schematic */}
+              <div className="flex rounded-lg border border-slate-700/80 bg-[#050811] p-0.5 text-[11px] font-rajdhani font-bold uppercase">
+                <button
+                  onClick={() => {
+                    soundEngine.playClick();
+                    setCircuitView('3d');
+                  }}
+                  className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 transition ${
+                    circuitView === '3d'
+                      ? 'bg-energon text-gunmetal'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Box className="h-3.5 w-3.5" />
+                  {cv.view3D[lang]}
+                </button>
+                <button
+                  onClick={() => {
+                    soundEngine.playClick();
+                    setCircuitView('2d');
+                  }}
+                  className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 transition ${
+                    circuitView === '2d'
+                      ? 'bg-spark text-gunmetal'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <GitBranch className="h-3.5 w-3.5" />
+                  {cv.view2D[lang]}
+                </button>
+              </div>
             </div>
 
-            {/* Color-Coded Pin-to-Pin Wiring Matrix */}
-            <div className="rounded-xl border border-slate-700/80 bg-[#070B14]/80 p-4 overflow-x-auto">
-              <h3 className="font-rajdhani text-xs font-bold uppercase tracking-widest text-spark mb-3">
+            {/* 3D Controls Toolbar + Active Wire Trace Banner */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-[#050811]/90 px-2.5 py-2">
+              {circuitView === '3d' ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    onClick={() => {
+                      soundEngine.playClick();
+                      setShowPinLabels((prev) => !prev);
+                    }}
+                    className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-rajdhani font-bold uppercase tracking-wide transition ${
+                      showPinLabels
+                        ? 'border-energon/60 bg-energon/15 text-energon'
+                        : 'border-slate-700 bg-slateArmor/70 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <Tag className="h-3.5 w-3.5" />
+                    {showPinLabels ? cv.pinLabelsOn[lang] : cv.pinLabelsOff[lang]}
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      soundEngine.playClick();
+                      setAnimateFlow((prev) => !prev);
+                    }}
+                    className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-rajdhani font-bold uppercase tracking-wide transition ${
+                      animateFlow
+                        ? 'border-spark/60 bg-spark/15 text-spark'
+                        : 'border-slate-700 bg-slateArmor/70 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <Activity className="h-3.5 w-3.5" />
+                    {animateFlow ? cv.dataFlowOn[lang] : cv.dataFlowOff[lang]}
+                  </button>
+                </div>
+              ) : (
+                <span className="text-[11px] font-mono text-slate-400">
+                  {lang === 'en' ? `Lightweight 2D Pinout Diagram (${board.toUpperCase()})` : `2D සැහැල්ලු පරිපථ සටහන (${board.toUpperCase()})`}
+                </span>
+              )}
+
+              {/* Active Tracing Wire Indicator */}
+              {highlightedWireIndex !== null && wiring[highlightedWireIndex] && (
+                <div className="flex items-center gap-2 rounded-md border border-spark/60 bg-spark/15 px-2.5 py-1 text-[11px] font-mono font-bold text-spark">
+                  <Crosshair className="h-3.5 w-3.5 shrink-0" />
+                  <span>
+                    {cv.tracingWire[lang]} #{highlightedWireIndex + 1}: {wiring[highlightedWireIndex].boardPin}
+                  </span>
+                  {lockedWireIndex !== null && (
+                    <button
+                      onClick={() => {
+                        soundEngine.playClick();
+                        setLockedWireIndex(null);
+                        setHoveredWireIndex(null);
+                      }}
+                      className="ml-1 inline-flex items-center gap-0.5 rounded bg-gunmetal/80 px-1.5 py-0.5 text-[10px] text-slate-200 hover:text-white"
+                    >
+                      <X className="h-3 w-3" /> {cv.clearTrace[lang]}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Viewport Area: 3D ThreeViewport OR 2D Quick SVG Fallback */}
+            {circuitView === '3d' ? (
+              <ThreeViewport
+                sceneKey={`circuit-${mission.id}-${board}`}
+                buildScene={buildCircuit}
+                simState={circuitSimState}
+                lang={lang}
+                heightClass="h-[360px] md:h-[420px]"
+                cameraPosition={[0.1, 4.45, 6.25]}
+                cameraTarget={[0.05, 0.15, 0.1]}
+                minDistance={2.8}
+                maxDistance={13.5}
+                disableFloat={true}
+                gridY={-0.14}
+                hintText={cv.viewportHint[lang]}
+              />
+            ) : (
+              <div className="rounded-xl border border-slate-800 bg-[#050811] p-4">
+                <svg viewBox="0 0 360 195" className="w-full h-auto max-h-[380px]">
+                  <rect
+                    x="10"
+                    y="16"
+                    width="115"
+                    height="162"
+                    rx="10"
+                    fill={board === 'uno' ? '#0C3B4E' : '#1E1B18'}
+                    stroke={board === 'uno' ? '#00F0FF' : '#FFB800'}
+                    strokeWidth="2"
+                  />
+                  <text x="67" y="40" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="bold">
+                    {board === 'uno' ? 'ARDUINO UNO' : 'ESP32 DEVKIT'}
+                  </text>
+                  <text x="67" y="55" textAnchor="middle" fill="#94A3B8" fontSize="9">
+                    {board === 'uno' ? '5V LOGIC' : '3.3V LOGIC'}
+                  </text>
+
+                  <rect x="235" y="16" width="115" height="162" rx="10" fill="#111827" stroke="#A855F7" strokeWidth="2" />
+                  <text x="292" y="40" textAnchor="middle" fill="#E9D5FF" fontSize="9.5" fontWeight="bold">
+                    {mission.codeName}
+                  </text>
+                  <text x="292" y="55" textAnchor="middle" fill="#94A3B8" fontSize="8">
+                    MODULES
+                  </text>
+
+                  {wiring.map((w, idx) => {
+                    const y = 78 + idx * 22;
+                    const isIsolated = highlightedWireIndex !== null;
+                    const isActive = highlightedWireIndex === idx;
+                    const opacity = isIsolated ? (isActive ? 1 : 0.22) : 1;
+                    return (
+                      <g
+                        key={idx}
+                        opacity={opacity}
+                        className="cursor-pointer"
+                        onMouseEnter={() => setHoveredWireIndex(idx)}
+                        onMouseLeave={() => setHoveredWireIndex(null)}
+                        onClick={() => {
+                          soundEngine.playClick();
+                          setLockedWireIndex((prev) => (prev === idx ? null : idx));
+                        }}
+                      >
+                        <line
+                          x1="125"
+                          y1={y}
+                          x2="235"
+                          y2={y}
+                          stroke={WIRE_COLOR_HEX[w.wireColor]}
+                          strokeWidth={isActive ? '4.5' : '2.5'}
+                        />
+                        <circle cx="125" cy={y} r={isActive ? '4.5' : '3.5'} fill={WIRE_COLOR_HEX[w.wireColor]} />
+                        <circle cx="235" cy={y} r={isActive ? '4.5' : '3.5'} fill={WIRE_COLOR_HEX[w.wireColor]} />
+                        <text x="118" y={y + 3} textAnchor="end" fill="#E2E8F0" fontSize="8" fontFamily="monospace">
+                          {w.boardPin.slice(0, 12)}
+                        </text>
+                        <text x="242" y={y + 3} textAnchor="start" fill="#CBD5E1" fontSize="8" fontFamily="monospace">
+                          {w.componentPin.slice(0, 14)}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+              </div>
+            )}
+          </div>
+
+          {/* Right 5 Cols: Interactive Synced Pin-to-Pin Wiring Matrix */}
+          <div className="lg:col-span-5 rounded-xl border border-slate-700/80 bg-[#070B14]/85 p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-rajdhani text-xs font-bold uppercase tracking-widest text-spark">
                 {lang === 'en' ? `PIN-TO-PIN WIRING MATRIX (${board.toUpperCase()})` : `වයර් සම්බන්ධ කරන වගුව (${board.toUpperCase()})`}
               </h3>
-              <table className="w-full text-left text-xs min-w-[420px]">
+              {lockedWireIndex !== null && (
+                <button
+                  onClick={() => {
+                    soundEngine.playClick();
+                    setLockedWireIndex(null);
+                    setHoveredWireIndex(null);
+                  }}
+                  className="rounded border border-spark/40 bg-spark/10 px-2 py-0.5 text-[10px] font-rajdhani font-bold uppercase text-spark hover:bg-spark/20"
+                >
+                  {cv.clearTrace[lang]}
+                </button>
+              )}
+            </div>
+
+            <p className="text-[11px] text-slate-400 flex items-center gap-1.5">
+              <Crosshair className="h-3.5 w-3.5 text-energon shrink-0" />
+              {cv.traceHint[lang]}
+            </p>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-700 text-slate-400">
-                    <th className="pb-2">Wire</th>
-                    <th className="pb-2">Component Pin</th>
-                    <th className="pb-2">{board === 'uno' ? 'Arduino Uno' : 'ESP32 Pin'}</th>
+                    <th className="pb-2 pr-2">#</th>
+                    <th className="pb-2 pr-2">Component Pin</th>
+                    <th className="pb-2 pr-2">{board === 'uno' ? 'Uno Pin' : 'ESP32 Pin'}</th>
                     <th className="pb-2">Function</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800 text-slate-200">
-                  {wiring.map((row, i) => (
-                    <tr key={i}>
-                      <td className="py-2 pr-2">
-                        <span
-                          className="inline-block h-3 w-6 rounded-full border border-white/20"
-                          style={{ backgroundColor: WIRE_COLOR_HEX[row.wireColor] }}
-                        />
-                      </td>
-                      <td className="py-2 pr-2 font-mono">{row.componentPin}</td>
-                      <td className="py-2 pr-2 font-mono font-bold text-energon">{row.boardPin}</td>
-                      <td className="py-2 text-slate-300">{row.note[lang]}</td>
-                    </tr>
-                  ))}
+                <tbody className="divide-y divide-slate-800/80 text-slate-200">
+                  {wiring.map((row, i) => {
+                    const isHighlighted = highlightedWireIndex === i;
+                    const isLocked = lockedWireIndex === i;
+                    const isDimmed = highlightedWireIndex !== null && !isHighlighted;
+                    return (
+                      <tr
+                        key={i}
+                        onMouseEnter={() => setHoveredWireIndex(i)}
+                        onMouseLeave={() => setHoveredWireIndex(null)}
+                        onClick={() => {
+                          soundEngine.playClick();
+                          setLockedWireIndex((prev) => (prev === i ? null : i));
+                        }}
+                        className={`cursor-pointer transition-all ${
+                          isHighlighted
+                            ? 'bg-energon/15 text-white ring-1 ring-inset ring-energon/60'
+                            : isDimmed
+                            ? 'opacity-50 hover:opacity-100'
+                            : 'hover:bg-slate-800/60'
+                        }`}
+                      >
+                        <td className="py-2.5 pl-1.5 pr-2 whitespace-nowrap">
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className="inline-block h-3 w-5 rounded-full border border-white/25 shrink-0"
+                              style={{ backgroundColor: WIRE_COLOR_HEX[row.wireColor] }}
+                            />
+                            <span className={`font-mono text-[10px] font-bold ${isLocked ? 'text-spark' : 'text-slate-400'}`}>
+                              {i + 1}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="py-2.5 pr-2 font-mono text-[11px]">{row.componentPin}</td>
+                        <td className="py-2.5 pr-2 font-mono text-[11px] font-bold text-energon whitespace-nowrap">
+                          {row.boardPin}
+                        </td>
+                        <td className="py-2.5 pr-1.5 text-[11px] text-slate-300">{row.note[lang]}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
           </div>
+        </div>
 
-          {/* Right Column: Dynamic SVG Wiring Schematic + Interactive Mini-Preview */}
-          <div className="lg:col-span-5 space-y-4">
-            <div className="rounded-xl border border-energon/30 bg-[#070B14]/90 p-4">
-              <div className="text-[11px] font-rajdhani font-bold uppercase tracking-widest text-energon mb-2">
-                {lang === 'en' ? `DYNAMIC SVG SCHEMATIC (${board.toUpperCase()})` : `පරිපථ සටහන (${board.toUpperCase()})`}
-              </div>
-              <svg viewBox="0 0 360 190" className="w-full h-auto">
-                <rect
-                  x="10"
-                  y="16"
-                  width="115"
-                  height="158"
-                  rx="10"
-                  fill={board === 'uno' ? '#0C3B4E' : '#1E1B18'}
-                  stroke={board === 'uno' ? '#00F0FF' : '#FFB800'}
-                  strokeWidth="2"
-                />
-                <text x="67" y="40" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="bold">
-                  {board === 'uno' ? 'ARDUINO UNO' : 'ESP32 DEVKIT'}
-                </text>
-                <text x="67" y="55" textAnchor="middle" fill="#94A3B8" fontSize="9">
-                  {board === 'uno' ? '5V LOGIC' : '3.3V LOGIC'}
-                </text>
+        {/* Hardware Checklist + Interactive Working Mini-Preview Simulator */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="lg:col-span-6 rounded-xl border border-slate-700/80 bg-[#070B14]/80 p-4">
+            <h3 className="font-rajdhani text-xs font-bold uppercase tracking-widest text-energon mb-2 flex items-center gap-1.5">
+              <Wrench className="h-3.5 w-3.5" /> {lang === 'en' ? 'REQUIRED HARDWARE CHECKLIST' : 'අවශ්‍ය උපකරණ ලැයිස්තුව'}
+            </h3>
+            <ul className="space-y-1.5 text-xs md:text-sm text-slate-200">
+              {mission.components.map((c, idx) => (
+                <li key={idx} className="flex items-center gap-2">
+                  <span className="h-1.5 w-1.5 rounded-full bg-spark shrink-0" />
+                  {c[lang]}
+                </li>
+              ))}
+            </ul>
+          </div>
 
-                <rect x="235" y="16" width="115" height="158" rx="10" fill="#111827" stroke="#A855F7" strokeWidth="2" />
-                <text x="292" y="40" textAnchor="middle" fill="#E9D5FF" fontSize="9.5" fontWeight="bold">
-                  {mission.codeName}
-                </text>
-                <text x="292" y="55" textAnchor="middle" fill="#94A3B8" fontSize="8">
-                  MODULES
-                </text>
-
-                {wiring.map((w, idx) => {
-                  const y = 76 + idx * 22;
-                  return (
-                    <g key={idx}>
-                      <line x1="125" y1={y} x2="235" y2={y} stroke={WIRE_COLOR_HEX[w.wireColor]} strokeWidth="2.5" />
-                      <circle cx="125" cy={y} r="3.5" fill={WIRE_COLOR_HEX[w.wireColor]} />
-                      <circle cx="235" cy={y} r="3.5" fill={WIRE_COLOR_HEX[w.wireColor]} />
-                      <text x="118" y={y + 3} textAnchor="end" fill="#E2E8F0" fontSize="8" fontFamily="monospace">
-                        {w.boardPin.slice(0, 12)}
-                      </text>
-                      <text x="242" y={y + 3} textAnchor="start" fill="#CBD5E1" fontSize="8" fontFamily="monospace">
-                        {w.componentPin.slice(0, 14)}
-                      </text>
-                    </g>
-                  );
-                })}
-              </svg>
+          <div className="lg:col-span-6 rounded-xl border border-spark/35 bg-[#070B14]/90 p-4">
+            <div className="flex items-center gap-1.5 text-[11px] font-rajdhani font-bold uppercase tracking-widest text-spark mb-2">
+              <Play className="h-3.5 w-3.5" /> {lang === 'en' ? 'INTERACTIVE ROBOT SIMULATOR' : 'සජීවී රොබෝ පෙරදසුන (SIMULATOR)'}
             </div>
-
-            {/* Interactive Working Mini-Preview Simulator */}
-            <div className="rounded-xl border border-spark/35 bg-[#070B14]/90 p-4">
-              <div className="flex items-center gap-1.5 text-[11px] font-rajdhani font-bold uppercase tracking-widest text-spark mb-2">
-                <Play className="h-3.5 w-3.5" /> {lang === 'en' ? 'INTERACTIVE ROBOT SIMULATOR' : 'සජීවී රොබෝ පෙරදසුන (SIMULATOR)'}
-              </div>
-              <MissionMiniPreview missionId={mission.id} lang={lang} />
-            </div>
+            <MissionMiniPreview missionId={mission.id} lang={lang} />
           </div>
         </div>
 
