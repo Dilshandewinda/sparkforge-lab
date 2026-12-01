@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BoardType } from '../../types';
-import { WireRow } from '../../data/missions';
+import { MISSIONS, WireRow } from '../../data/missions';
 import { buildMicrocontrollerScene, ProceduralSceneResult, SimState } from './microcontrollerBuilders';
 
 // ============================================================================
@@ -77,6 +77,7 @@ function buildUnoPinMap(): Record<string, [number, number, number]> {
   powerOrder.forEach((pin, i) => {
     map[pin] = boardLocalToWorld(-0.3 + (-0.63 + i * 0.18), 0.34, 1.28);
   });
+  map['3V3'] = map['3.3V'];
 
   // Analog header: makePinRow(6, 0.18) at (1.25, 0.07, 1.28)
   const analogOrder = ['A0', 'A1', 'A2', 'A3', 'A4', 'A5'];
@@ -96,44 +97,53 @@ function buildEsp32PinMap(): Record<string, [number, number, number]> {
     'EN',
     'VP',
     'VN',
-    'GPIO 34',
-    'GPIO 35',
-    'GPIO 32',
-    'GPIO 33',
-    'GPIO 25',
-    'GPIO 26',
-    'GPIO 27',
-    'GPIO 14',
-    'GPIO 12',
-    'GPIO 13',
+    'GPIO34',
+    'GPIO35',
+    'GPIO32',
+    'GPIO33',
+    'GPIO25',
+    'GPIO26',
+    'GPIO27',
+    'GPIO14',
+    'GPIO12',
+    'GPIO13',
     'GND_TOP',
     'VIN'
   ];
   topPins.forEach((pin, i) => {
-    map[pin] = boardLocalToWorld(-1.36 + i * 0.22, 0.33, -0.92);
+    const coord = boardLocalToWorld(-1.36 + i * 0.22, 0.33, -0.92);
+    map[pin] = coord;
+    if (pin.startsWith('GPIO')) {
+      map[`GPIO ${pin.slice(4)}`] = coord;
+    }
   });
 
   // Bottom 15-pin header: makePinRow(15, 0.22) at (0.18, 0.06, 0.92)
   const botPins = [
-    'GPIO 23',
-    'GPIO 22',
+    'GPIO23',
+    'GPIO22',
     'TX0',
     'RX0',
-    'GPIO 21',
-    'GPIO 19',
-    'GPIO 18',
-    'GPIO 5',
-    'GPIO 17',
-    'GPIO 16',
-    'GPIO 4',
-    'GPIO 2',
-    'GPIO 15',
+    'GPIO21',
+    'GPIO19',
+    'GPIO18',
+    'GPIO5',
+    'GPIO17',
+    'GPIO16',
+    'GPIO4',
+    'GPIO2',
+    'GPIO15',
     'GND',
-    '3.3V'
+    '3V3'
   ];
   botPins.forEach((pin, i) => {
-    map[pin] = boardLocalToWorld(-1.36 + i * 0.22, 0.33, 0.92);
+    const coord = boardLocalToWorld(-1.36 + i * 0.22, 0.33, 0.92);
+    map[pin] = coord;
+    if (pin.startsWith('GPIO')) {
+      map[`GPIO ${pin.slice(4)}`] = coord;
+    }
   });
+  map['3.3V'] = map['3V3'];
 
   return map;
 }
@@ -1275,9 +1285,16 @@ interface WireSpec {
   color: WireRow['wireColor'];
   startLabel?: string;
   endLabel?: string;
+  hideStartLabelInOverview?: boolean;
+  hideEndLabelInOverview?: boolean;
   direction: 'forward' | 'reverse';
   arcHeight?: number;
   midOffsetZ?: number;
+}
+
+interface WireLabelEntry {
+  sprite: THREE.Sprite;
+  hideInOverview: boolean;
 }
 
 interface WireInstance {
@@ -1290,7 +1307,7 @@ interface WireInstance {
   pulseMat: THREE.MeshBasicMaterial;
   direction: 'forward' | 'reverse';
   baseColorHex: number;
-  labels: THREE.Sprite[];
+  labels: WireLabelEntry[];
 }
 
 function createWireInstance(
@@ -1304,22 +1321,22 @@ function createWireInstance(
   const css = WIRE_CSS[spec.color];
 
   const dist = spec.start.distanceTo(spec.end);
-  const arch = spec.arcHeight ?? Math.min(1.25, Math.max(0.45, 0.34 + dist * 0.16));
+  const arch = spec.arcHeight ?? Math.min(1.35, Math.max(0.42, 0.32 + dist * 0.16));
 
   const p0 = spec.start.clone();
-  const p1 = spec.start.clone().add(new THREE.Vector3(0, 0.24, 0));
+  const p1 = spec.start.clone().add(new THREE.Vector3(0, 0.22, 0));
   const mid = new THREE.Vector3()
     .addVectors(spec.start, spec.end)
     .multiplyScalar(0.5);
   mid.y = Math.max(spec.start.y, spec.end.y) + arch;
   mid.z += spec.midOffsetZ ?? 0;
-  const p3 = spec.end.clone().add(new THREE.Vector3(0, 0.24, 0));
+  const p3 = spec.end.clone().add(new THREE.Vector3(0, 0.22, 0));
   const p4 = spec.end.clone();
 
   const curve = new THREE.CatmullRomCurve3([p0, p1, mid, p3, p4], false, 'catmullrom', 0.45);
 
   // Main insulated 3D wire tube
-  const tubeGeo = new THREE.TubeGeometry(curve, 32, 0.026, 8, false);
+  const tubeGeo = new THREE.TubeGeometry(curve, 32, 0.025, 8, false);
   const tubeMat = new THREE.MeshStandardMaterial({
     color: hex,
     roughness: 0.38,
@@ -1366,14 +1383,14 @@ function createWireInstance(
   }
 
   // Crisp camera-facing 3D Sprite Pin Badges at both ends
-  const labels: THREE.Sprite[] = [];
+  const labels: WireLabelEntry[] = [];
   if (spec.startLabel) {
     const sSprite = createPinBadgeSprite(
       spec.startLabel,
       css,
       new THREE.Vector3(p0.x, p0.y + 0.34, p0.z)
     );
-    labels.push(sSprite);
+    labels.push({ sprite: sSprite, hideInOverview: Boolean(spec.hideStartLabelInOverview) });
     g.add(sSprite);
   }
   if (spec.endLabel) {
@@ -1382,7 +1399,7 @@ function createWireInstance(
       css,
       new THREE.Vector3(p4.x, p4.y + 0.34, p4.z)
     );
-    labels.push(eSprite);
+    labels.push({ sprite: eSprite, hideInOverview: Boolean(spec.hideEndLabelInOverview) });
     g.add(eSprite);
   }
 
@@ -1403,8 +1420,55 @@ function createWireInstance(
   };
 }
 
+/** Formats concise badge labels for 3D floating pin sprites */
+function formatPinBadge(label: string): string {
+  const cleaned = label
+    .replace(/\s*\([^)]*\)/g, '')
+    .replace('Breadboard ', 'BB ')
+    .replace('Ext 5V 2A ', 'EXT ')
+    .replace('Ext 5V Pack ', 'EXT ')
+    .replace('7.4V Battery ', '7.4V ')
+    .replace('Voltage Divider ', 'DIV ')
+    .replace('1kΩ+2kΩ Divider ', 'DIV ')
+    .replace('HC-SR04 ', '')
+    .replace('Red Alarm LED ', 'LED ')
+    .replace('Crimson Lock LED ', 'LOCK ')
+    .replace('Active Buzzer ', 'BUZ ')
+    .replace('IR Obstacle ', 'IR ')
+    .replace('SG90 Servo ', 'SRV ')
+    .replace('Turret SG90 ', 'TUR ')
+    .replace('Base Servo ', 'S1 ')
+    .replace('Shoulder Servo ', 'S2 ')
+    .replace('Gripper Servo ', 'S3 ')
+    .replace('Potentiometer ', 'POT')
+    .replace('L298N ', '')
+    .replace('HC-05 ', '')
+    .replace('Red LED ', 'RED ')
+    .replace('Yellow LED ', 'YEL ')
+    .replace('Green LED ', 'GRN ')
+    .replace('LED + 220Ω ', 'LED ')
+    .trim();
+  return cleaned.length > 13 ? cleaned.slice(0, 12).trim() : cleaned;
+}
+
+/** Tiny helper to render static short breadboard rail jumper links */
+function addRailJumper(root: THREE.Group, a: THREE.Vector3, b: THREE.Vector3, colorHex: number) {
+  const curve = new THREE.CatmullRomCurve3([
+    a,
+    new THREE.Vector3((a.x + b.x) / 2, Math.max(a.y, b.y) + 0.13, (a.z + b.z) / 2),
+    b
+  ]);
+  root.add(
+    new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 12, 0.017, 6, false),
+      new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.5 })
+    )
+  );
+}
+
 // ============================================================================
 // Main Mission Circuit Builder Engine (M01 – M10 × Uno / ESP32)
+// 100% Data-Driven from MISSIONS[missionId].wiring[board] Atomic WireRows
 // ============================================================================
 
 export function buildMissionCircuitScene(missionId: string, board: BoardType): ProceduralSceneResult {
@@ -1442,12 +1506,11 @@ export function buildMissionCircuitScene(missionId: string, board: BoardType): P
     )
   );
 
-  // Shared geometries for pulses & boots
-  const sharedPulseGeo = new THREE.SphereGeometry(0.048, 10, 10);
-  const sharedBootGeo = new THREE.BoxGeometry(0.075, 0.13, 0.075);
+  // Shared geometries for pulses & DuPont boots
+  const sharedPulseGeo = new THREE.SphereGeometry(0.044, 10, 10);
+  const sharedBootGeo = new THREE.BoxGeometry(0.07, 0.12, 0.07);
   const sharedBootMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.65, metalness: 0.1 });
 
-  const wireSpecs: WireSpec[] = [];
   const auxLabelSprites: THREE.Sprite[] = [];
   const animHooks: Array<(t: number, sim: SimState) => void> = [];
   const wirelessHalos: WirelessHaloHandle[] = [];
@@ -1465,10 +1528,15 @@ export function buildMissionCircuitScene(missionId: string, board: BoardType): P
   const bb = buildBreadboard(bbCenter, bbWidth, bbDepth);
   root.add(bb.group);
 
-  // Helper to get board pin cleanly
-  const bp = (name: string) => getBoardAnchor(board, name);
+  // Explicit 3D Anchor Registry: every fromAnchor & toAnchor key maps to a real 3D Vector3
+  const anchors: Record<string, THREE.Vector3> = {};
+  Object.keys(BOARD_PIN_ANCHORS[board]).forEach((k) => {
+    anchors[k] = getBoardAnchor(board, k);
+  });
+  anchors['BB_5V'] = bb.pin(3, 'posBot');
+  anchors['BB_GND'] = bb.pin(3, 'negBot');
 
-  // Helper to wire L298N + 2× Yellow DC Gear Motors + 7.4V Battery Pack (shared by M05, M06, M08)
+  // Helper to mount L298N + 2× Yellow DC Gear Motors + 7.4V Battery Pack (shared by M05, M06, M08)
   const mountRoverDriveTrain = () => {
     const l298n = createL298nModule(new THREE.Vector3(1.18, 0, -0.45));
     const motorL = createDcMotorWheelModule(new THREE.Vector3(3.15, 0, -1.35));
@@ -1481,21 +1549,34 @@ export function buildMissionCircuitScene(missionId: string, board: BoardType): P
       createModuleTagSprite('7.4V LI-ION PACK', '#38BDF8', new THREE.Vector3(3.15, 0.72, 1.65))
     );
 
-    // Subtle visual motor lead harnesses from L298N OUT1/2 & OUT3/4 to both yellow gear motors
+    // Register exact L298N & Battery anchors
+    anchors['L298N_ENA'] = l298n.pins.ENA;
+    anchors['L298N_IN1'] = l298n.pins.IN1;
+    anchors['L298N_IN2'] = l298n.pins.IN2;
+    anchors['L298N_IN3'] = l298n.pins.IN3;
+    anchors['L298N_IN4'] = l298n.pins.IN4;
+    anchors['L298N_ENB'] = l298n.pins.ENB;
+    anchors['L298N_12V'] = l298n.pins.V12;
+    anchors['L298N_5V'] = l298n.pins.V5;
+    anchors['L298N_GND'] = l298n.pins.GND;
+    anchors['BAT_POS'] = batt.pins.POS;
+    anchors['BAT_GND'] = batt.pins.NEG;
+
+    // Subtle visual motor lead harnesses from L298N OUT1/2 to both yellow gear motors
     const addMotorHarness = (a: THREE.Vector3, b: THREE.Vector3, colorHex: number) => {
       const m = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5);
       m.y += 0.25;
       const c = new THREE.CatmullRomCurve3([a, m, b]);
-      const mesh = new THREE.Mesh(
-        new THREE.TubeGeometry(c, 16, 0.018, 6, false),
-        new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.5 })
+      root.add(
+        new THREE.Mesh(
+          new THREE.TubeGeometry(c, 16, 0.018, 6, false),
+          new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.5 })
+        )
       );
-      root.add(mesh);
     };
     addMotorHarness(l298n.pins.OUT1, motorL.terminalPos, 0xfacc15);
     addMotorHarness(l298n.pins.OUT2, motorR.terminalPos, 0xf97316);
 
-    // Smooth spinning robot wheels
     animHooks.push((t) => {
       motorL.wheel.rotation.z = -t * 2.4;
       motorR.wheel.rotation.z = -t * 2.4;
@@ -1504,8 +1585,19 @@ export function buildMissionCircuitScene(missionId: string, board: BoardType): P
     return { l298n, motorL, motorR, batt };
   };
 
+  // Helper to mount breadboard 1kΩ + 2kΩ Voltage Divider & register its 3 atomic anchors
+  const mountVoltageDivider = (startCol: number) => {
+    const div = createVoltageDividerOnBreadboard(bb, startCol);
+    root.add(div.group);
+    auxLabelSprites.push(div.labelSprite);
+    anchors['DIVIDER_IN'] = div.in5V;
+    anchors['DIVIDER_OUT'] = div.out3V3;
+    anchors['DIVIDER_GND'] = div.gnd;
+    return div;
+  };
+
   // ==========================================================================
-  // MISSION-SPECIFIC 3D HARDWARE & WIRING DEFINITIONS (M01 – M10)
+  // MISSION-SPECIFIC 3D HARDWARE MOUNTING & ANCHOR REGISTRATION (M01 – M10)
   // ==========================================================================
 
   if (missionId === 'mission-01') {
@@ -1515,33 +1607,12 @@ export function buildMissionCircuitScene(missionId: string, board: BoardType): P
     const ledAnode = bb.pin(15, 'i');
     const ledCathode = bb.pin(18, 'i');
 
-    const res = createResistorBetween(rLeft, rRight);
+    root.add(createResistorBetween(rLeft, rRight));
     const led = createLedOnBreadboard(ledAnode, ledCathode, 0x00f0ff);
-    root.add(res, led.group);
+    root.add(led.group);
 
-    const sigPin = board === 'uno' ? 'D13' : 'GPIO 2';
-    wireSpecs.push(
-      {
-        rowIndex: 0,
-        start: bp(sigPin),
-        end: rLeft,
-        color: 'cyan',
-        startLabel: sigPin,
-        endLabel: '220Ω → LED+',
-        direction: 'forward',
-        arcHeight: 0.72
-      },
-      {
-        rowIndex: 1,
-        start: bp('GND'),
-        end: ledCathode,
-        color: 'black',
-        startLabel: 'GND',
-        endLabel: 'LED (-)',
-        direction: 'reverse',
-        arcHeight: 0.54
-      }
-    );
+    anchors['LED1_RES_IN'] = rLeft;
+    anchors['LED1_GND'] = ledCathode;
 
     animHooks.push((t) => {
       const pulseOn = Math.sin(t * Math.PI) > 0;
@@ -1550,12 +1621,11 @@ export function buildMissionCircuitScene(missionId: string, board: BoardType): P
   } else if (missionId === 'mission-02') {
     // M02: 3× LEDs (Red, Yellow, Green) + 3× 220Ω Resistors
     const cols = [6, 14, 22];
-    const colors: [number, WireRow['wireColor'], string][] = [
-      [0xff2a5f, 'red', 'RED'],
-      [0xffb800, 'amber', 'YEL'],
-      [0x10b981, 'green', 'GRN']
+    const meta: [number, string][] = [
+      [0xff2a5f, 'LED_RED_IN'],
+      [0xffb800, 'LED_YEL_IN'],
+      [0x10b981, 'LED_GRN_IN']
     ];
-    const pins = board === 'uno' ? ['D10', 'D9', 'D8'] : ['GPIO 25', 'GPIO 26', 'GPIO 27'];
     const leds: THREE.MeshStandardMaterial[] = [];
 
     cols.forEach((col, i) => {
@@ -1566,48 +1636,14 @@ export function buildMissionCircuitScene(missionId: string, board: BoardType): P
       const rail = bb.pin(col + 2, 'negBot');
 
       root.add(createResistorBetween(rA, rB));
-      const led = createLedOnBreadboard(lA, lC, colors[i][0]);
+      const led = createLedOnBreadboard(lA, lC, meta[i][0]);
       root.add(led.group);
       leds.push(led.domeMat);
 
-      // Tiny black ground link from each LED cathode to breadboard shared (-) rail
-      const linkCurve = new THREE.CatmullRomCurve3([
-        lC,
-        new THREE.Vector3(lC.x, lC.y + 0.14, (lC.z + rail.z) / 2),
-        rail
-      ]);
-      root.add(
-        new THREE.Mesh(
-          new THREE.TubeGeometry(linkCurve, 12, 0.018, 6, false),
-          new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 })
-        )
-      );
-
-      wireSpecs.push({
-        rowIndex: i,
-        start: bp(pins[i]),
-        end: rA,
-        color: colors[i][1],
-        startLabel: pins[i],
-        endLabel: `${colors[i][2]} (+)`,
-        direction: 'forward',
-        arcHeight: 0.58 + i * 0.18
-      });
+      addRailJumper(root, lC, rail, 0x334155);
+      anchors[meta[i][1]] = rA;
     });
 
-    // Shared GND wire from breadboard (-) rail back to board GND
-    wireSpecs.push({
-      rowIndex: 3,
-      start: bp('GND'),
-      end: bb.pin(4, 'negBot'),
-      color: 'black',
-      startLabel: 'GND',
-      endLabel: 'GND RAIL',
-      direction: 'reverse',
-      arcHeight: 0.45
-    });
-
-    // Live traffic light state machine cycle
     animHooks.push((t) => {
       const phase = Math.floor(t / 1.4) % 3;
       leds.forEach((mat, idx) => {
@@ -1618,102 +1654,28 @@ export function buildMissionCircuitScene(missionId: string, board: BoardType): P
     // M03: HC-SR04 Ultrasonic + Active Buzzer + Red LED (+ 1kΩ/2kΩ Voltage Divider on ESP32!)
     const ultra = createUltrasonicModule(new THREE.Vector3(1.15, 0, -1.12), 0);
     const buzzer = createBuzzerModule(bb.pin(24, 'g'));
-    const led = createLedOnBreadboard(bb.pin(18, 'g'), bb.pin(20, 'g'), 0xff2a5f);
-    const ledRes = createResistorBetween(bb.pin(15, 'g'), bb.pin(18, 'g'));
+    const ledAnode = bb.pin(18, 'g');
+    const ledCathode = bb.pin(20, 'g');
+    const ledResIn = bb.pin(14, 'g');
+    const led = createLedOnBreadboard(ledAnode, ledCathode, 0xff2a5f);
+    const ledRes = createResistorBetween(ledResIn, ledAnode);
     root.add(ultra.group, buzzer.group, led.group, ledRes);
     root.add(createModuleTagSprite('HC-SR04 ULTRASONIC', '#00F0FF', new THREE.Vector3(1.15, 0.92, -1.12)));
 
-    const vccPin = board === 'uno' ? '5V' : 'VIN';
-    const trigPin = board === 'uno' ? 'D9' : 'GPIO 5';
-    const echoPin = board === 'uno' ? 'D10' : 'GPIO 18';
-    const alarmPin = board === 'uno' ? 'D6' : 'GPIO 19';
+    // Tie LED cathode & Buzzer (-) into breadboard shared GND rail
+    addRailJumper(root, ledCathode, bb.pin(20, 'negBot'), 0x334155);
+    addRailJumper(root, buzzer.pins.NEG, bb.pin(25, 'negBot'), 0x334155);
 
-    // Row 0: VCC
-    wireSpecs.push({
-      rowIndex: 0,
-      start: bp(vccPin),
-      end: ultra.pins.VCC,
-      color: 'red',
-      startLabel: board === 'uno' ? '5V' : 'VIN (5V)',
-      endLabel: 'VCC',
-      direction: 'forward',
-      arcHeight: 0.92
-    });
-    // Row 1: GND
-    wireSpecs.push({
-      rowIndex: 1,
-      start: bp('GND'),
-      end: ultra.pins.GND,
-      color: 'black',
-      startLabel: 'GND',
-      endLabel: 'GND',
-      direction: 'reverse',
-      arcHeight: 0.72
-    });
-    // Row 2: TRIG
-    wireSpecs.push({
-      rowIndex: 2,
-      start: bp(trigPin),
-      end: ultra.pins.TRIG,
-      color: 'cyan',
-      startLabel: trigPin,
-      endLabel: 'TRIG',
-      direction: 'forward',
-      arcHeight: 0.62
-    });
+    anchors['HCSR04_VCC'] = ultra.pins.VCC;
+    anchors['HCSR04_GND'] = ultra.pins.GND;
+    anchors['HCSR04_TRIG'] = ultra.pins.TRIG;
+    anchors['HCSR04_ECHO'] = ultra.pins.ECHO;
+    anchors['ALERT_LED_IN'] = ledResIn;
+    anchors['BUZZER_POS'] = buzzer.pins.POS;
 
-    // Row 3: ECHO (Direct on Uno, via 1kΩ+2kΩ Voltage Divider on ESP32!)
     if (board === 'esp32') {
-      const div = createVoltageDividerOnBreadboard(bb, 3);
-      root.add(div.group);
-      auxLabelSprites.push(div.labelSprite);
-
-      wireSpecs.push(
-        {
-          rowIndex: 3,
-          start: div.in5V,
-          end: ultra.pins.ECHO,
-          color: 'amber',
-          startLabel: '1kΩ IN',
-          endLabel: 'ECHO (5V)',
-          direction: 'reverse',
-          arcHeight: 0.58
-        },
-        {
-          rowIndex: 3,
-          start: bp(echoPin),
-          end: div.out3V3,
-          color: 'amber',
-          startLabel: echoPin,
-          endLabel: '3.3V OUT',
-          direction: 'reverse',
-          arcHeight: 0.56
-        }
-      );
-    } else {
-      wireSpecs.push({
-        rowIndex: 3,
-        start: bp(echoPin),
-        end: ultra.pins.ECHO,
-        color: 'amber',
-        startLabel: echoPin,
-        endLabel: 'ECHO',
-        direction: 'reverse',
-        arcHeight: 0.78
-      });
+      mountVoltageDivider(3);
     }
-
-    // Row 4: Alarm Buzzer + Red LED
-    wireSpecs.push({
-      rowIndex: 4,
-      start: bp(alarmPin),
-      end: bb.pin(15, 'g'),
-      color: 'purple',
-      startLabel: alarmPin,
-      endLabel: 'ALARM +',
-      direction: 'forward',
-      arcHeight: 0.68
-    });
 
     animHooks.push((t) => {
       const phase = (t * 1.4) % 1;
@@ -1736,70 +1698,14 @@ export function buildMissionCircuitScene(missionId: string, board: BoardType): P
       createModuleTagSprite('EXT 5V SUPPLY', '#EF4444', new THREE.Vector3(3.25, 0.8, 1.05))
     );
 
-    const irPin = board === 'uno' ? 'D2' : 'GPIO 14';
-    const srvPin = board === 'uno' ? 'D9' : 'GPIO 13';
-
-    wireSpecs.push(
-      {
-        rowIndex: 0,
-        start: bp(irPin),
-        end: ir.pins.OUT,
-        color: 'cyan',
-        startLabel: irPin,
-        endLabel: 'IR OUT',
-        direction: 'reverse',
-        arcHeight: 0.64
-      },
-      {
-        rowIndex: 1,
-        start: bp(srvPin),
-        end: servo.pins.SIG,
-        color: 'amber',
-        startLabel: srvPin,
-        endLabel: 'SG90 SIG',
-        direction: 'forward',
-        arcHeight: 0.94
-      },
-      {
-        rowIndex: 2,
-        start: batt.pins.POS,
-        end: servo.pins.VCC,
-        color: 'red',
-        startLabel: 'EXT 5V+',
-        endLabel: 'VCC (+)',
-        direction: 'forward',
-        arcHeight: 0.72
-      },
-      {
-        rowIndex: 2,
-        start: bp(board === 'uno' ? '5V' : '3.3V'),
-        end: ir.pins.VCC,
-        color: 'red',
-        startLabel: board === 'uno' ? '5V' : '3.3V',
-        endLabel: 'IR VCC',
-        direction: 'forward',
-        arcHeight: 0.75
-      },
-      {
-        rowIndex: 3,
-        start: bp('GND'),
-        end: bb.pin(6, 'negTop'),
-        color: 'black',
-        startLabel: 'GND',
-        endLabel: 'COMMON GND',
-        direction: 'reverse',
-        arcHeight: 0.45
-      },
-      {
-        rowIndex: 3,
-        start: bb.pin(22, 'negTop'),
-        end: batt.pins.NEG,
-        color: 'black',
-        endLabel: '5V (-)',
-        direction: 'reverse',
-        arcHeight: 0.42
-      }
-    );
+    anchors['IR_VCC'] = ir.pins.VCC;
+    anchors['IR_GND'] = ir.pins.GND;
+    anchors['IR_OUT'] = ir.pins.OUT;
+    anchors['SERVO1_SIG'] = servo.pins.SIG;
+    anchors['SERVO1_VCC'] = servo.pins.VCC;
+    anchors['SERVO1_GND'] = servo.pins.GND;
+    anchors['EXT_5V'] = batt.pins.POS;
+    anchors['EXT_GND'] = batt.pins.NEG;
 
     animHooks.push((t) => {
       const open = Math.sin(t * 1.1) > 0;
@@ -1811,69 +1717,19 @@ export function buildMissionCircuitScene(missionId: string, board: BoardType): P
     });
   } else if (missionId === 'mission-05') {
     // M05: Autonomous Cyber-Rover (L298N + 2× DC Gear Motors + HC-SR04 + 7.4V Battery + ESP32 Echo Divider)
-    const { l298n, batt } = mountRoverDriveTrain();
+    mountRoverDriveTrain();
     const ultra = createUltrasonicModule(new THREE.Vector3(-0.65, 0, -1.62), 0);
     root.add(ultra.group);
     root.add(createModuleTagSprite('HC-SR04 RADAR', '#00F0FF', new THREE.Vector3(-0.65, 0.92, -1.62)));
 
-    const in1 = board === 'uno' ? 'D4' : 'GPIO 26';
-    const in2 = board === 'uno' ? 'D5' : 'GPIO 27';
-    const in3 = board === 'uno' ? 'D6' : 'GPIO 14';
-    const in4 = board === 'uno' ? 'D7' : 'GPIO 12';
-    const trig = board === 'uno' ? 'D9' : 'GPIO 5';
-    const echo = board === 'uno' ? 'D10' : 'GPIO 18';
+    anchors['HCSR04_VCC'] = ultra.pins.VCC;
+    anchors['HCSR04_GND'] = ultra.pins.GND;
+    anchors['HCSR04_TRIG'] = ultra.pins.TRIG;
+    anchors['HCSR04_ECHO'] = ultra.pins.ECHO;
 
-    // Row 0: Left motor IN1 / IN2
-    wireSpecs.push(
-      { rowIndex: 0, start: bp(in1), end: l298n.pins.IN1, color: 'cyan', startLabel: in1, endLabel: 'IN1', direction: 'forward', arcHeight: 0.85 },
-      { rowIndex: 0, start: bp(in2), end: l298n.pins.IN2, color: 'cyan', startLabel: in2, endLabel: 'IN2', direction: 'forward', arcHeight: 0.96 }
-    );
-    // Row 1: Right motor IN3 / IN4
-    wireSpecs.push(
-      { rowIndex: 1, start: bp(in3), end: l298n.pins.IN3, color: 'green', startLabel: in3, endLabel: 'IN3', direction: 'forward', arcHeight: 0.72 },
-      { rowIndex: 1, start: bp(in4), end: l298n.pins.IN4, color: 'green', startLabel: in4, endLabel: 'IN4', direction: 'forward', arcHeight: 0.82 }
-    );
-    // Row 2: HC-SR04 TRIG / ECHO (+ Divider on ESP32)
-    wireSpecs.push({
-      rowIndex: 2,
-      start: bp(trig),
-      end: ultra.pins.TRIG,
-      color: 'amber',
-      startLabel: trig,
-      endLabel: 'TRIG',
-      direction: 'forward',
-      arcHeight: 0.58
-    });
     if (board === 'esp32') {
-      const div = createVoltageDividerOnBreadboard(bb, 4);
-      root.add(div.group);
-      auxLabelSprites.push(div.labelSprite);
-      wireSpecs.push(
-        { rowIndex: 2, start: div.in5V, end: ultra.pins.ECHO, color: 'amber', endLabel: 'ECHO 5V', direction: 'reverse', arcHeight: 0.95 },
-        { rowIndex: 2, start: bp(echo), end: div.out3V3, color: 'amber', startLabel: echo, endLabel: '3.3V OUT', direction: 'reverse', arcHeight: 0.52 }
-      );
-    } else {
-      wireSpecs.push({
-        rowIndex: 2,
-        start: bp(echo),
-        end: ultra.pins.ECHO,
-        color: 'amber',
-        startLabel: echo,
-        endLabel: 'ECHO',
-        direction: 'reverse',
-        arcHeight: 0.68
-      });
+      mountVoltageDivider(4);
     }
-    // Row 3: Battery (+) → L298N 12V & L298N 5V → VIN
-    wireSpecs.push(
-      { rowIndex: 3, start: batt.pins.POS, end: l298n.pins.V12, color: 'red', startLabel: '7.4V+', endLabel: '12V IN', direction: 'forward', arcHeight: 0.72 },
-      { rowIndex: 3, start: l298n.pins.V5, end: bp('VIN'), color: 'red', startLabel: '5V OUT', endLabel: 'VIN', direction: 'forward', arcHeight: 0.62 }
-    );
-    // Row 4: Common GND
-    wireSpecs.push(
-      { rowIndex: 4, start: bp('GND'), end: l298n.pins.GND, color: 'black', startLabel: 'GND', endLabel: 'L298N GND', direction: 'reverse', arcHeight: 0.52 },
-      { rowIndex: 4, start: l298n.pins.GND, end: batt.pins.NEG, color: 'black', endLabel: 'BATT (-)', direction: 'reverse', arcHeight: 0.48 }
-    );
 
     animHooks.push((t) => {
       const p = (t * 1.5) % 1;
@@ -1882,122 +1738,59 @@ export function buildMissionCircuitScene(missionId: string, board: BoardType): P
     });
   } else if (missionId === 'mission-06') {
     // M06: Bluetooth Rover (HC-05 ONLY on Uno with RX Divider; Hidden + Built-in BT rings on ESP32!)
-    const { l298n, batt } = mountRoverDriveTrain();
+    mountRoverDriveTrain();
 
     if (board === 'uno') {
       const hc05 = createHc05Module(new THREE.Vector3(-0.62, 0, -1.62));
-      const div = createVoltageDividerOnBreadboard(bb, 4);
-      root.add(hc05.group, div.group);
-      auxLabelSprites.push(div.labelSprite);
+      root.add(hc05.group);
+      mountVoltageDivider(4);
       root.add(createModuleTagSprite('HC-05 BLUETOOTH', '#38BDF8', new THREE.Vector3(-0.62, 0.55, -1.62)));
 
-      // Row 0: HC-05 TXD → Uno D10
-      wireSpecs.push({
-        rowIndex: 0,
-        start: bp('D10'),
-        end: hc05.pins.TXD,
-        color: 'cyan',
-        startLabel: 'D10 (RX)',
-        endLabel: 'TXD',
-        direction: 'reverse',
-        arcHeight: 0.58
-      });
-      // Row 1: Uno D11 → 1kΩ/2kΩ Divider → HC-05 RXD
-      wireSpecs.push(
-        { rowIndex: 1, start: bp('D11'), end: div.in5V, color: 'amber', startLabel: 'D11 (TX)', endLabel: '1kΩ IN', direction: 'forward', arcHeight: 0.56 },
-        { rowIndex: 1, start: div.out3V3, end: hc05.pins.RXD, color: 'amber', startLabel: '3.3V', endLabel: 'RXD', direction: 'forward', arcHeight: 0.92 }
-      );
-      // Row 2: L298N IN1/IN2
-      wireSpecs.push(
-        { rowIndex: 2, start: bp('D4'), end: l298n.pins.IN1, color: 'green', startLabel: 'D4', endLabel: 'IN1', direction: 'forward', arcHeight: 0.78 },
-        { rowIndex: 2, start: bp('D5'), end: l298n.pins.IN2, color: 'green', startLabel: 'D5', endLabel: 'IN2', direction: 'forward', arcHeight: 0.88 }
-      );
-      // Row 3: L298N IN3/IN4
-      wireSpecs.push(
-        { rowIndex: 3, start: bp('D6'), end: l298n.pins.IN3, color: 'purple', startLabel: 'D6', endLabel: 'IN3', direction: 'forward', arcHeight: 0.68 },
-        { rowIndex: 3, start: bp('D7'), end: l298n.pins.IN4, color: 'purple', startLabel: 'D7', endLabel: 'IN4', direction: 'forward', arcHeight: 0.78 }
-      );
-      // Row 4: Common GND
-      wireSpecs.push(
-        { rowIndex: 4, start: bp('GND'), end: l298n.pins.GND, color: 'black', startLabel: 'GND', endLabel: 'COMMON GND', direction: 'reverse', arcHeight: 0.48 },
-        { rowIndex: 4, start: l298n.pins.GND, end: batt.pins.NEG, color: 'black', endLabel: 'BATT (-)', direction: 'reverse', arcHeight: 0.46 }
-      );
+      anchors['HC05_VCC'] = hc05.pins.VCC;
+      anchors['HC05_GND'] = hc05.pins.GND;
+      anchors['HC05_TXD'] = hc05.pins.TXD;
+      anchors['HC05_RXD'] = hc05.pins.RXD;
 
       animHooks.push((t) => {
         const lm = hc05.led.material as THREE.MeshStandardMaterial;
         lm.emissiveIntensity = Math.sin(t * 7) > 0 ? 2.6 : 0.2;
       });
     } else {
-      // ESP32: NO HC-05! Glowing built-in Bluetooth Classic wireless rings above ESP32 antenna
+      // ESP32: NO external HC-05 module! Ambient glowing Built-in Bluetooth Classic pulse rings
       const btHalo = createWirelessHalo(
         new THREE.Vector3(BOARD_POS.x - 1.05, 0.28, BOARD_POS.z),
         0x00f0ff,
         '#00F0FF',
         'BUILT-IN BT CLASSIC',
-        0
+        -1
       );
       root.add(btHalo.group);
       wirelessHalos.push(btHalo);
       auxLabelSprites.push(btHalo.labelSprite);
-
-      // Row 1: L298N IN1/IN2 (GPIO 26 / 27)
-      wireSpecs.push(
-        { rowIndex: 1, start: bp('GPIO 26'), end: l298n.pins.IN1, color: 'green', startLabel: 'GPIO 26', endLabel: 'IN1', direction: 'forward', arcHeight: 0.78 },
-        { rowIndex: 1, start: bp('GPIO 27'), end: l298n.pins.IN2, color: 'green', startLabel: 'GPIO 27', endLabel: 'IN2', direction: 'forward', arcHeight: 0.9 }
-      );
-      // Row 2: L298N IN3/IN4 (GPIO 14 / 12)
-      wireSpecs.push(
-        { rowIndex: 2, start: bp('GPIO 14'), end: l298n.pins.IN3, color: 'purple', startLabel: 'GPIO 14', endLabel: 'IN3', direction: 'forward', arcHeight: 0.68 },
-        { rowIndex: 2, start: bp('GPIO 12'), end: l298n.pins.IN4, color: 'purple', startLabel: 'GPIO 12', endLabel: 'IN4', direction: 'forward', arcHeight: 0.8 }
-      );
-      // Row 3: L298N 5V → ESP32 VIN + Battery 7.4V → L298N 12V
-      wireSpecs.push(
-        { rowIndex: 3, start: l298n.pins.V5, end: bp('VIN'), color: 'red', startLabel: '5V OUT', endLabel: 'VIN', direction: 'forward', arcHeight: 0.62 },
-        { rowIndex: 3, start: batt.pins.POS, end: l298n.pins.V12, color: 'red', startLabel: '7.4V+', endLabel: '12V IN', direction: 'forward', arcHeight: 0.64 }
-      );
-      // Row 4: Common GND
-      wireSpecs.push(
-        { rowIndex: 4, start: bp('GND'), end: l298n.pins.GND, color: 'black', startLabel: 'GND', endLabel: 'COMMON GND', direction: 'reverse', arcHeight: 0.48 },
-        { rowIndex: 4, start: l298n.pins.GND, end: batt.pins.NEG, color: 'black', endLabel: 'BATT (-)', direction: 'reverse', arcHeight: 0.45 }
-      );
     }
   } else if (missionId === 'mission-07') {
-    // M07: 180° Sonar Radar Turret — SG90 Servo with HC-SR04 mounted right on top + Buzzer (+ ESP32 Echo Divider)
+    // M07: 180° Sonar Radar Turret — SG90 Servo with HC-SR04 mounted on top + Active Buzzer (+ ESP32 Echo Divider)
     const servo = createServoModule(new THREE.Vector3(1.25, 0, -1.15), { turretMount: true });
     const ultraLocal = createUltrasonicModule(new THREE.Vector3(0, 0.02, 0), 0);
     servo.hornPivot.add(ultraLocal.group);
 
     const buzzer = createBuzzerModule(bb.pin(24, 'g'));
-    const led = createLedOnBreadboard(bb.pin(19, 'g'), bb.pin(21, 'g'), 0xff2a5f);
-    root.add(servo.group, buzzer.group, led.group);
+    root.add(servo.group, buzzer.group);
     root.add(createModuleTagSprite('180° SONAR RADAR TURRET', '#00F0FF', new THREE.Vector3(1.25, 1.85, -1.15)));
 
-    // Anchor points at the turret base collar for flexible ribbon wires
-    const trigBase = new THREE.Vector3(1.15, 0.92, -1.25);
-    const echoBase = new THREE.Vector3(1.38, 0.92, -1.25);
+    anchors['SERVO1_SIG'] = servo.pins.SIG;
+    anchors['SERVO1_VCC'] = servo.pins.VCC;
+    anchors['SERVO1_GND'] = servo.pins.GND;
+    // 4-pin flexible slip-collar harness beneath rotating ultrasonic head
+    anchors['HCSR04_VCC'] = new THREE.Vector3(1.03, 0.92, -1.25);
+    anchors['HCSR04_TRIG'] = new THREE.Vector3(1.18, 0.92, -1.25);
+    anchors['HCSR04_ECHO'] = new THREE.Vector3(1.33, 0.92, -1.25);
+    anchors['HCSR04_GND'] = new THREE.Vector3(1.48, 0.92, -1.25);
+    anchors['BUZZER_POS'] = buzzer.pins.POS;
+    anchors['BUZZER_GND'] = buzzer.pins.NEG;
 
-    if (board === 'uno') {
-      wireSpecs.push(
-        { rowIndex: 0, start: bp('D9'), end: servo.pins.SIG, color: 'amber', startLabel: 'D9', endLabel: 'SG90 SIG', direction: 'forward', arcHeight: 0.72 },
-        { rowIndex: 1, start: bp('D10'), end: trigBase, color: 'cyan', startLabel: 'D10', endLabel: 'TRIG', direction: 'forward', arcHeight: 0.95 },
-        { rowIndex: 1, start: bp('D11'), end: echoBase, color: 'cyan', startLabel: 'D11', endLabel: 'ECHO', direction: 'reverse', arcHeight: 1.08 },
-        { rowIndex: 2, start: bp('D6'), end: buzzer.pins.POS, color: 'purple', startLabel: 'D6', endLabel: 'BUZZER +', direction: 'forward', arcHeight: 0.65 },
-        { rowIndex: 3, start: bp('5V'), end: servo.pins.VCC, color: 'red', startLabel: '5V', endLabel: 'VCC', direction: 'forward', arcHeight: 0.62 },
-        { rowIndex: 3, start: bp('GND'), end: servo.pins.GND, color: 'black', startLabel: 'GND', endLabel: 'COMMON GND', direction: 'reverse', arcHeight: 0.48 }
-      );
-    } else {
-      const div = createVoltageDividerOnBreadboard(bb, 4);
-      root.add(div.group);
-      auxLabelSprites.push(div.labelSprite);
-
-      wireSpecs.push(
-        { rowIndex: 0, start: bp('GPIO 13'), end: servo.pins.SIG, color: 'amber', startLabel: 'GPIO 13', endLabel: 'SG90 SIG', direction: 'forward', arcHeight: 0.7 },
-        { rowIndex: 1, start: bp('GPIO 5'), end: trigBase, color: 'cyan', startLabel: 'GPIO 5', endLabel: 'TRIG', direction: 'forward', arcHeight: 0.98 },
-        { rowIndex: 2, start: div.in5V, end: echoBase, color: 'green', endLabel: 'ECHO 5V', direction: 'reverse', arcHeight: 0.88 },
-        { rowIndex: 2, start: bp('GPIO 18'), end: div.out3V3, color: 'green', startLabel: 'GPIO 18', endLabel: '3.3V OUT', direction: 'reverse', arcHeight: 0.56 },
-        { rowIndex: 3, start: bp('GPIO 19'), end: buzzer.pins.POS, color: 'purple', startLabel: 'GPIO 19', endLabel: 'BUZZER +', direction: 'forward', arcHeight: 0.64 },
-        { rowIndex: 4, start: bp('GND'), end: servo.pins.GND, color: 'black', startLabel: 'GND', endLabel: 'COMMON GND', direction: 'reverse', arcHeight: 0.5 }
-      );
+    if (board === 'esp32') {
+      mountVoltageDivider(4);
     }
 
     animHooks.push((t) => {
@@ -2006,11 +1799,11 @@ export function buildMissionCircuitScene(missionId: string, board: BoardType): P
       ultraLocal.waveRing.position.z = 0.36 + p * 0.72;
       ultraLocal.waveRing.scale.setScalar(0.65 + p * 1.05);
       const ping = Math.abs(Math.sin(t * 1.15)) < 0.22;
-      led.domeMat.emissiveIntensity = ping ? 2.8 : 0.2;
+      buzzer.body.scale.setScalar(ping ? 1 + Math.sin(t * 34) * 0.035 : 1);
     });
   } else if (missionId === 'mission-08') {
     // M08: Autonomous Line-Tracker — L298N + 2× DC Motors + 2× IR Line Sensors + 7.4V Battery Pack
-    const { l298n, batt } = mountRoverDriveTrain();
+    mountRoverDriveTrain();
     const irL = createIrSensorModule(new THREE.Vector3(-0.92, 0, -1.62), Math.PI / 2);
     const irR = createIrSensorModule(new THREE.Vector3(0.18, 0, -1.62), Math.PI / 2);
     root.add(irL.group, irR.group);
@@ -2019,31 +1812,12 @@ export function buildMissionCircuitScene(missionId: string, board: BoardType): P
       createModuleTagSprite('IR RIGHT', '#FFB800', new THREE.Vector3(0.18, 0.52, -1.62))
     );
 
-    if (board === 'uno') {
-      wireSpecs.push(
-        { rowIndex: 0, start: bp('D2'), end: irL.pins.OUT, color: 'cyan', startLabel: 'D2', endLabel: 'IR-L OUT', direction: 'reverse', arcHeight: 0.55 },
-        { rowIndex: 1, start: bp('D3'), end: irR.pins.OUT, color: 'amber', startLabel: 'D3', endLabel: 'IR-R OUT', direction: 'reverse', arcHeight: 0.66 },
-        { rowIndex: 2, start: bp('D9'), end: l298n.pins.ENA, color: 'purple', startLabel: 'D9', endLabel: 'ENA PWM', direction: 'forward', arcHeight: 0.85 },
-        { rowIndex: 2, start: bp('D10'), end: l298n.pins.ENB, color: 'purple', startLabel: 'D10', endLabel: 'ENB PWM', direction: 'forward', arcHeight: 0.96 },
-        { rowIndex: 3, start: bp('D4'), end: l298n.pins.IN1, color: 'green', startLabel: 'D4', endLabel: 'IN1', direction: 'forward', arcHeight: 0.68 },
-        { rowIndex: 3, start: bp('D5'), end: l298n.pins.IN2, color: 'green', startLabel: 'D5', endLabel: 'IN2', direction: 'forward', arcHeight: 0.74 },
-        { rowIndex: 3, start: bp('D6'), end: l298n.pins.IN3, color: 'green', startLabel: 'D6', endLabel: 'IN3', direction: 'forward', arcHeight: 0.8 },
-        { rowIndex: 3, start: bp('D7'), end: l298n.pins.IN4, color: 'green', startLabel: 'D7', endLabel: 'IN4', direction: 'forward', arcHeight: 0.86 },
-        { rowIndex: 4, start: bp('GND'), end: l298n.pins.GND, color: 'black', startLabel: 'GND', endLabel: 'COMMON GND', direction: 'reverse', arcHeight: 0.46 },
-        { rowIndex: 4, start: l298n.pins.GND, end: batt.pins.NEG, color: 'black', endLabel: 'BATT (-)', direction: 'reverse', arcHeight: 0.44 }
-      );
-    } else {
-      wireSpecs.push(
-        { rowIndex: 0, start: bp('GPIO 32'), end: irL.pins.OUT, color: 'cyan', startLabel: 'GPIO 32', endLabel: 'IR-L OUT', direction: 'reverse', arcHeight: 0.56 },
-        { rowIndex: 1, start: bp('GPIO 33'), end: irR.pins.OUT, color: 'amber', startLabel: 'GPIO 33', endLabel: 'IR-R OUT', direction: 'reverse', arcHeight: 0.68 },
-        { rowIndex: 2, start: bp('GPIO 26'), end: l298n.pins.IN1, color: 'green', startLabel: 'GPIO 26', endLabel: 'IN1', direction: 'forward', arcHeight: 0.78 },
-        { rowIndex: 2, start: bp('GPIO 27'), end: l298n.pins.IN2, color: 'green', startLabel: 'GPIO 27', endLabel: 'IN2', direction: 'forward', arcHeight: 0.88 },
-        { rowIndex: 3, start: bp('GPIO 14'), end: l298n.pins.IN3, color: 'purple', startLabel: 'GPIO 14', endLabel: 'IN3', direction: 'forward', arcHeight: 0.7 },
-        { rowIndex: 3, start: bp('GPIO 12'), end: l298n.pins.IN4, color: 'purple', startLabel: 'GPIO 12', endLabel: 'IN4', direction: 'forward', arcHeight: 0.8 },
-        { rowIndex: 4, start: bp('GND'), end: l298n.pins.GND, color: 'black', startLabel: 'GND', endLabel: 'COMMON GND', direction: 'reverse', arcHeight: 0.46 },
-        { rowIndex: 4, start: l298n.pins.GND, end: batt.pins.NEG, color: 'black', endLabel: 'BATT (-)', direction: 'reverse', arcHeight: 0.44 }
-      );
-    }
+    anchors['IR_L_VCC'] = irL.pins.VCC;
+    anchors['IR_L_GND'] = irL.pins.GND;
+    anchors['IR_L_OUT'] = irL.pins.OUT;
+    anchors['IR_R_VCC'] = irR.pins.VCC;
+    anchors['IR_R_GND'] = irR.pins.GND;
+    anchors['IR_R_OUT'] = irR.pins.OUT;
 
     animHooks.push((t) => {
       const leftHit = Math.sin(t * 2.2) > 0.3;
@@ -2052,7 +1826,7 @@ export function buildMissionCircuitScene(missionId: string, board: BoardType): P
       (irR.statusLed.material as THREE.MeshStandardMaterial).emissive.setHex(rightHit ? 0xff2a5f : 0x10b981);
     });
   } else if (missionId === 'mission-09') {
-    // M09: 3-DOF Robotic Arm — 3× SG90 Servos (Base, Shoulder, Gripper) + 3× Rotary Potentiometers + Dedicated External 5V 2A Power Supply
+    // M09: 3-DOF Robotic Arm — 3× SG90 Servos (Base, Shoulder, Gripper) + 3× Rotary Potentiometers + Dedicated External 5V 2A PSU
     const srvBase = createServoModule(new THREE.Vector3(0.05, 0, -1.25));
     const srvShoulder = createServoModule(new THREE.Vector3(1.38, 0, -1.25));
     const srvGripper = createServoModule(new THREE.Vector3(2.72, 0, -1.25));
@@ -2077,32 +1851,30 @@ export function buildMissionCircuitScene(missionId: string, board: BoardType): P
       createModuleTagSprite('EXT 5V 2A PSU', '#EF4444', new THREE.Vector3(3.55, 0.82, 1.05))
     );
 
-    const srvPins = board === 'uno' ? ['D9', 'D10', 'D11'] : ['GPIO 13', 'GPIO 12', 'GPIO 14'];
-    const potPins = board === 'uno' ? ['A0', 'A1', 'A2'] : ['GPIO 32', 'GPIO 33', 'GPIO 34'];
+    // Visual breadboard rail links from all 3 potentiometers to the BB_5V (+) & BB_GND (-) rails
+    [
+      { pot: pot1, col: 6 },
+      { pot: pot2, col: 15 },
+      { pot: pot3, col: 24 }
+    ].forEach(({ pot, col }) => {
+      addRailJumper(root, pot.pins.VCC, bb.pin(col - 1, 'posBot'), 0xef4444);
+      addRailJumper(root, pot.pins.GND, bb.pin(col + 1, 'negBot'), 0x334155);
+    });
 
-    // Row 0: 3× Servo PWM Signals
-    wireSpecs.push(
-      { rowIndex: 0, start: bp(srvPins[0]), end: srvBase.pins.SIG, color: 'amber', startLabel: srvPins[0], endLabel: 'BASE SIG', direction: 'forward', arcHeight: 0.72 },
-      { rowIndex: 0, start: bp(srvPins[1]), end: srvShoulder.pins.SIG, color: 'amber', startLabel: srvPins[1], endLabel: 'SHLD SIG', direction: 'forward', arcHeight: 0.9 },
-      { rowIndex: 0, start: bp(srvPins[2]), end: srvGripper.pins.SIG, color: 'amber', startLabel: srvPins[2], endLabel: 'GRIP SIG', direction: 'forward', arcHeight: 1.06 }
-    );
-    // Row 1: 3× Potentiometer Wipers → Analog / ADC1
-    wireSpecs.push(
-      { rowIndex: 1, start: bp(potPins[0]), end: pot1.pins.WIPER, color: 'cyan', startLabel: potPins[0], endLabel: 'POT 1', direction: 'reverse', arcHeight: 0.56 },
-      { rowIndex: 1, start: bp(potPins[1]), end: pot2.pins.WIPER, color: 'cyan', startLabel: potPins[1], endLabel: 'POT 2', direction: 'reverse', arcHeight: 0.7 },
-      { rowIndex: 1, start: bp(potPins[2]), end: pot3.pins.WIPER, color: 'cyan', startLabel: potPins[2], endLabel: 'POT 3', direction: 'reverse', arcHeight: 0.84 }
-    );
-    // Row 2: Dedicated External 5V 2A (+) → 3× Servos
-    wireSpecs.push(
-      { rowIndex: 2, start: extPsu.pins.POS, end: srvGripper.pins.VCC, color: 'red', startLabel: 'EXT 5V+', endLabel: '5V RAIL', direction: 'forward', arcHeight: 0.64 },
-      { rowIndex: 2, start: srvGripper.pins.VCC, end: srvShoulder.pins.VCC, color: 'red', direction: 'forward', arcHeight: 0.42 },
-      { rowIndex: 2, start: srvShoulder.pins.VCC, end: srvBase.pins.VCC, color: 'red', direction: 'forward', arcHeight: 0.42 }
-    );
-    // Row 3: Mandatory Common GND
-    wireSpecs.push(
-      { rowIndex: 3, start: bp('GND'), end: bb.pin(3, 'negBot'), color: 'black', startLabel: 'GND', endLabel: 'GND RAIL', direction: 'reverse', arcHeight: 0.45 },
-      { rowIndex: 3, start: bb.pin(26, 'negBot'), end: extPsu.pins.NEG, color: 'black', endLabel: 'PSU (-)', direction: 'reverse', arcHeight: 0.42 }
-    );
+    anchors['SERVO1_SIG'] = srvBase.pins.SIG;
+    anchors['SERVO1_VCC'] = srvBase.pins.VCC;
+    anchors['SERVO1_GND'] = srvBase.pins.GND;
+    anchors['SERVO2_SIG'] = srvShoulder.pins.SIG;
+    anchors['SERVO2_VCC'] = srvShoulder.pins.VCC;
+    anchors['SERVO2_GND'] = srvShoulder.pins.GND;
+    anchors['SERVO3_SIG'] = srvGripper.pins.SIG;
+    anchors['SERVO3_VCC'] = srvGripper.pins.VCC;
+    anchors['SERVO3_GND'] = srvGripper.pins.GND;
+    anchors['POT1_WIPER'] = pot1.pins.WIPER;
+    anchors['POT2_WIPER'] = pot2.pins.WIPER;
+    anchors['POT3_WIPER'] = pot3.pins.WIPER;
+    anchors['EXT_5V'] = extPsu.pins.POS;
+    anchors['EXT_GND'] = extPsu.pins.NEG;
 
     animHooks.push((t) => {
       srvBase.hornPivot.rotation.y = Math.sin(t * 1.1) * 0.95;
@@ -2116,7 +1888,6 @@ export function buildMissionCircuitScene(missionId: string, board: BoardType): P
     // M10 (MASTER BOSS): IoT Auto-Tracking Defense Turret — SG90 Turret + HC-SR04 + Crimson Lock LED + Buzzer (+ Wi-Fi Halo & Echo Divider on ESP32)
     const servo = createServoModule(new THREE.Vector3(1.25, 0, -1.15), { turretMount: true });
     const ultraLocal = createUltrasonicModule(new THREE.Vector3(0, 0.02, 0), 0);
-    // Crimson Lock-On LED beacon mounted above turret sensor
     const lockBeaconMat = new THREE.MeshStandardMaterial({
       color: 0xff2a5f,
       emissive: 0xff2a5f,
@@ -2128,48 +1899,41 @@ export function buildMissionCircuitScene(missionId: string, board: BoardType): P
     servo.hornPivot.add(ultraLocal.group, lockBeacon);
 
     const buzzer = createBuzzerModule(bb.pin(24, 'g'));
-    const led = createLedOnBreadboard(bb.pin(18, 'g'), bb.pin(20, 'g'), 0xff2a5f);
-    const ledRes = createResistorBetween(bb.pin(14, 'g'), bb.pin(18, 'g'));
+    const ledAnode = bb.pin(18, 'g');
+    const ledCathode = bb.pin(20, 'g');
+    const ledResIn = bb.pin(14, 'g');
+    const led = createLedOnBreadboard(ledAnode, ledCathode, 0xff2a5f);
+    const ledRes = createResistorBetween(ledResIn, ledAnode);
     root.add(servo.group, buzzer.group, led.group, ledRes);
     root.add(createModuleTagSprite('AUTO-TRACK DEFENSE TURRET', '#FF2A5F', new THREE.Vector3(1.25, 1.92, -1.15)));
 
-    const trigBase = new THREE.Vector3(1.15, 0.92, -1.25);
-    const echoBase = new THREE.Vector3(1.38, 0.92, -1.25);
+    // Tie LED cathode & Buzzer (-) into breadboard shared GND rail
+    addRailJumper(root, ledCathode, bb.pin(20, 'negBot'), 0x334155);
+    addRailJumper(root, buzzer.pins.NEG, bb.pin(25, 'negBot'), 0x334155);
 
-    if (board === 'uno') {
-      wireSpecs.push(
-        { rowIndex: 0, start: bp('D9'), end: servo.pins.SIG, color: 'amber', startLabel: 'D9', endLabel: 'TURRET SIG', direction: 'forward', arcHeight: 0.74 },
-        { rowIndex: 1, start: bp('D10'), end: trigBase, color: 'cyan', startLabel: 'D10', endLabel: 'TRIG', direction: 'forward', arcHeight: 0.96 },
-        { rowIndex: 1, start: bp('D11'), end: echoBase, color: 'cyan', startLabel: 'D11', endLabel: 'ECHO', direction: 'reverse', arcHeight: 1.08 },
-        { rowIndex: 2, start: bp('D6'), end: bb.pin(14, 'g'), color: 'red', startLabel: 'D6', endLabel: 'LOCK LED', direction: 'forward', arcHeight: 0.65 },
-        { rowIndex: 3, start: bp('5V'), end: servo.pins.VCC, color: 'black', startLabel: '5V', endLabel: 'VCC', direction: 'forward', arcHeight: 0.6 },
-        { rowIndex: 3, start: bp('GND'), end: servo.pins.GND, color: 'black', startLabel: 'GND', endLabel: 'COMMON GND', direction: 'reverse', arcHeight: 0.48 }
-      );
-    } else {
-      const div = createVoltageDividerOnBreadboard(bb, 4);
-      root.add(div.group);
-      auxLabelSprites.push(div.labelSprite);
+    anchors['SERVO1_SIG'] = servo.pins.SIG;
+    anchors['SERVO1_VCC'] = servo.pins.VCC;
+    anchors['SERVO1_GND'] = servo.pins.GND;
+    anchors['HCSR04_VCC'] = new THREE.Vector3(1.03, 0.92, -1.25);
+    anchors['HCSR04_TRIG'] = new THREE.Vector3(1.18, 0.92, -1.25);
+    anchors['HCSR04_ECHO'] = new THREE.Vector3(1.33, 0.92, -1.25);
+    anchors['HCSR04_GND'] = new THREE.Vector3(1.48, 0.92, -1.25);
+    anchors['ALERT_LED_IN'] = ledResIn;
+    anchors['BUZZER_POS'] = buzzer.pins.POS;
 
-      // Glowing 2.4GHz Wi-Fi Pulse Halo over ESP32 Antenna (Row 3)
+    if (board === 'esp32') {
+      mountVoltageDivider(4);
+      // Ambient 2.4GHz Wi-Fi Pulse Halo over ESP32 Antenna (non-wire wireless telemetry)
       const wifiHalo = createWirelessHalo(
         new THREE.Vector3(BOARD_POS.x - 1.05, 0.28, BOARD_POS.z),
         0xa855f7,
         '#A855F7',
         '2.4GHz WI-FI JSON',
-        3
+        -1
       );
       root.add(wifiHalo.group);
       wirelessHalos.push(wifiHalo);
       auxLabelSprites.push(wifiHalo.labelSprite);
-
-      wireSpecs.push(
-        { rowIndex: 0, start: bp('GPIO 13'), end: servo.pins.SIG, color: 'amber', startLabel: 'GPIO 13', endLabel: 'TURRET SIG', direction: 'forward', arcHeight: 0.72 },
-        { rowIndex: 1, start: bp('GPIO 5'), end: trigBase, color: 'cyan', startLabel: 'GPIO 5', endLabel: 'TRIG', direction: 'forward', arcHeight: 0.96 },
-        { rowIndex: 1, start: div.in5V, end: echoBase, color: 'cyan', endLabel: 'ECHO 5V', direction: 'reverse', arcHeight: 0.88 },
-        { rowIndex: 1, start: bp('GPIO 18'), end: div.out3V3, color: 'cyan', startLabel: 'GPIO 18', endLabel: '3.3V OUT', direction: 'reverse', arcHeight: 0.56 },
-        { rowIndex: 2, start: bp('GPIO 19'), end: bb.pin(14, 'g'), color: 'red', startLabel: 'GPIO 19', endLabel: 'LOCK LED', direction: 'forward', arcHeight: 0.65 },
-        { rowIndex: 4, start: bp('GND'), end: servo.pins.GND, color: 'black', startLabel: 'GND', endLabel: 'COMMON GND', direction: 'reverse', arcHeight: 0.48 }
-      );
     }
 
     animHooks.push((t) => {
@@ -2185,7 +1949,86 @@ export function buildMissionCircuitScene(missionId: string, board: BoardType): P
     });
   }
 
-  // 4. Materialize all Curved 3D Jumper Wires, Pulses & Pin Label Sprites
+  // ==========================================================================
+  // 4. Generate 1-to-1 Atomic 3D Jumper Wires directly from mission.wiring[board]
+  // ==========================================================================
+  const mission = MISSIONS.find((m) => m.id === missionId) ?? MISSIONS[0];
+  const wiringRows = mission.wiring[board];
+
+  const anchorUsageCount: Record<string, number> = {};
+  const labeledAnchors = new Set<string>();
+
+  const resolveEndpoint = (anchorKey: string): { pos: THREE.Vector3; isRepeat: boolean } => {
+    const useIndex = anchorUsageCount[anchorKey] ?? 0;
+    anchorUsageCount[anchorKey] = useIndex + 1;
+
+    // Distribute multiple GND returns across the board's real physical GND header pins
+    let physicalKey = anchorKey;
+    if (anchorKey === 'GND') {
+      const gndCycle = board === 'uno' ? ['GND', 'GND2', 'GND_TOP'] : ['GND', 'GND_TOP'];
+      physicalKey = gndCycle[useIndex % gndCycle.length];
+    }
+
+    const base = anchors[physicalKey] ?? anchors[anchorKey] ?? getBoardAnchor(board, 'GND');
+    const pos = base.clone();
+
+    // Micro-spread boots when multiple wires share the exact same physical terminal (e.g., 5V, EXT_5V, L298N_GND)
+    const repeatTier = anchorKey === 'GND' ? Math.floor(useIndex / (board === 'uno' ? 3 : 2)) : useIndex;
+    if (repeatTier > 0) {
+      const angle = (repeatTier * 2.1) % (Math.PI * 2);
+      const radius = Math.min(0.065, 0.028 * repeatTier);
+      pos.x += Math.cos(angle) * radius;
+      pos.z += Math.sin(angle) * radius;
+    }
+
+    const isRepeat = labeledAnchors.has(physicalKey);
+    labeledAnchors.add(physicalKey);
+    return { pos, isRepeat };
+  };
+
+  const wireSpecs: WireSpec[] = wiringRows.map((row, idx) => {
+    const startRes = resolveEndpoint(row.fromAnchor);
+    const endRes = resolveEndpoint(row.toAnchor);
+
+    // Real electrical/logical flow direction matching signalType
+    let direction: 'forward' | 'reverse';
+    if (row.signalType === 'power' || row.signalType === 'output') {
+      direction = 'forward';
+    } else if (row.signalType === 'gnd') {
+      direction = 'reverse';
+    } else {
+      // 'input': Sensor ECHO -> Divider flows forward; Board Pin <- Sensor/Divider flows reverse
+      direction = row.fromAnchor === 'HCSR04_ECHO' ? 'forward' : 'reverse';
+    }
+
+    // Stagger arc height & subtle Z-fanning so dense 14-16 wire circuits remain crisp and readable
+    const tierBase =
+      row.signalType === 'gnd'
+        ? 0.42
+        : row.signalType === 'power'
+        ? 0.58
+        : row.signalType === 'input'
+        ? 0.68
+        : 0.78;
+    const arcHeight = tierBase + (idx % 5) * 0.13;
+    const midOffsetZ = ((idx % 3) - 1) * 0.12;
+
+    return {
+      rowIndex: idx,
+      start: startRes.pos,
+      end: endRes.pos,
+      color: row.wireColor,
+      startLabel: formatPinBadge(row.boardPin),
+      endLabel: formatPinBadge(row.componentPin),
+      hideStartLabelInOverview: startRes.isRepeat,
+      hideEndLabelInOverview: endRes.isRepeat,
+      direction,
+      arcHeight,
+      midOffsetZ
+    };
+  });
+
+  // Materialize all Curved 3D Jumper Wires, Pulses & Pin Label Sprites
   const wireInstances: WireInstance[] = [];
   wireSpecs.forEach((spec) => {
     const { group, instance } = createWireInstance(spec, sharedPulseGeo, sharedBootGeo, sharedBootMat);
@@ -2212,17 +2055,18 @@ export function buildMissionCircuitScene(missionId: string, board: BoardType): P
         sp.visible = showLabels;
       });
 
-      // Update Wireless Pulse Halos (ESP32 BT / Wi-Fi)
+      // Update Ambient Wireless Pulse Halos (ESP32 BT / Wi-Fi)
       wirelessHalos.forEach((halo) => {
-        const isHighlighted = highlightedIdx !== null && highlightedIdx === halo.rowIndex;
-        const isDimmed = highlightedIdx !== null && highlightedIdx !== halo.rowIndex;
+        const isAmbient = halo.rowIndex < 0;
+        const isHighlighted = !isAmbient && highlightedIdx !== null && highlightedIdx === halo.rowIndex;
+        const isDimmed = highlightedIdx !== null && !isHighlighted;
         halo.rings.forEach((ring, idx) => {
           const wave = (t * 0.9 + idx * 0.33) % 1;
           const sc = (isHighlighted ? 1.15 : 0.85) + wave * 0.65;
           ring.scale.setScalar(sc);
           ring.position.y = 0.2 + wave * 0.58;
           const mat = ring.material as THREE.MeshBasicMaterial;
-          mat.opacity = isDimmed ? 0.14 : (1 - wave) * (isHighlighted ? 0.98 : 0.78);
+          mat.opacity = isDimmed ? 0.22 : (1 - wave) * (isHighlighted ? 0.98 : 0.78);
         });
       });
 
@@ -2233,7 +2077,7 @@ export function buildMissionCircuitScene(missionId: string, board: BoardType): P
         const isDimmed = highlightedIdx !== null && w.rowIndex !== highlightedIdx;
 
         // Wire opacity, emissive glow & outer highlight sheath
-        w.tubeMat.opacity = isDimmed ? 0.22 : 1.0;
+        w.tubeMat.opacity = isDimmed ? 0.18 : 1.0;
         w.tubeMat.depthWrite = !isDimmed;
         w.tubeMat.emissiveIntensity = isHighlighted
           ? 1.15 + Math.sin(t * 7.0) * 0.4
@@ -2246,14 +2090,17 @@ export function buildMissionCircuitScene(missionId: string, board: BoardType): P
           w.glowMat.opacity = 0.36 + Math.sin(t * 7.0) * 0.16;
         }
 
-        // Pin Labels visibility & highlight boost
+        // Pin Labels visibility & highlight boost (de-cluttered in overview, always full on isolated wire)
         for (let l = 0; l < w.labels.length; l++) {
-          const sp = w.labels[l];
-          sp.visible = showLabels;
-          if (showLabels) {
+          const entry = w.labels[l];
+          const sp = entry.sprite;
+          const visibleNow =
+            showLabels && (isHighlighted || (!isDimmed && !entry.hideInOverview));
+          sp.visible = visibleNow;
+          if (visibleNow) {
             const smat = sp.material as THREE.SpriteMaterial;
-            smat.opacity = isDimmed ? 0.24 : 0.98;
-            const scaleBoost = isHighlighted ? 1.16 : 1.0;
+            smat.opacity = isDimmed ? 0.2 : 0.98;
+            const scaleBoost = isHighlighted ? 1.16 : 0.94;
             sp.scale.set(0.72 * scaleBoost, 0.22 * scaleBoost, 1);
           }
         }
@@ -2269,7 +2116,7 @@ export function buildMissionCircuitScene(missionId: string, board: BoardType): P
             const u = w.direction === 'forward' ? rawU : 1 - rawU;
             w.curve.getPointAt(u, _pulsePos);
             bead.position.copy(_pulsePos);
-            const pulseScale = isHighlighted ? 1.42 : 0.95;
+            const pulseScale = isHighlighted ? 1.42 : 0.92;
             bead.scale.setScalar(pulseScale);
           }
         }

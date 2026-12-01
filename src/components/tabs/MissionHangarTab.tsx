@@ -841,80 +841,91 @@ export const MissionHangarTab: React.FC = () => {
                 hintText={cv.viewportHint[lang]}
               />
             ) : (
-              <div className="rounded-xl border border-slate-800 bg-[#050811] p-4">
-                <svg viewBox="0 0 360 195" className="w-full h-auto max-h-[380px]">
-                  <rect
-                    x="10"
-                    y="16"
-                    width="115"
-                    height="162"
-                    rx="10"
-                    fill={board === 'uno' ? '#0C3B4E' : '#1E1B18'}
-                    stroke={board === 'uno' ? '#00F0FF' : '#FFB800'}
-                    strokeWidth="2"
-                  />
-                  <text x="67" y="40" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="bold">
-                    {board === 'uno' ? 'ARDUINO UNO' : 'ESP32 DEVKIT'}
-                  </text>
-                  <text x="67" y="55" textAnchor="middle" fill="#94A3B8" fontSize="9">
-                    {board === 'uno' ? '5V LOGIC' : '3.3V LOGIC'}
-                  </text>
+              (() => {
+                const svgH = Math.max(195, 86 + wiring.length * 22);
+                const boxH = svgH - 32;
+                return (
+                  <div className="rounded-xl border border-slate-800 bg-[#050811] p-4 max-h-[420px] overflow-y-auto">
+                    <svg viewBox={`0 0 360 ${svgH}`} className="w-full h-auto">
+                      <rect
+                        x="8"
+                        y="16"
+                        width="118"
+                        height={boxH}
+                        rx="10"
+                        fill={board === 'uno' ? '#0C3B4E' : '#1E1B18'}
+                        stroke={board === 'uno' ? '#00F0FF' : '#FFB800'}
+                        strokeWidth="2"
+                      />
+                      <text x="67" y="40" textAnchor="middle" fill="#FFFFFF" fontSize="10.5" fontWeight="bold">
+                        {board === 'uno' ? 'ARDUINO UNO' : 'ESP32 DEVKIT'}
+                      </text>
+                      <text x="67" y="55" textAnchor="middle" fill="#94A3B8" fontSize="8.5">
+                        {board === 'uno' ? '5V LOGIC' : '3.3V LOGIC'}
+                      </text>
 
-                  <rect x="235" y="16" width="115" height="162" rx="10" fill="#111827" stroke="#A855F7" strokeWidth="2" />
-                  <text x="292" y="40" textAnchor="middle" fill="#E9D5FF" fontSize="9.5" fontWeight="bold">
-                    {mission.codeName}
-                  </text>
-                  <text x="292" y="55" textAnchor="middle" fill="#94A3B8" fontSize="8">
-                    MODULES
-                  </text>
+                      <rect x="234" y="16" width="118" height={boxH} rx="10" fill="#111827" stroke="#A855F7" strokeWidth="2" />
+                      <text x="293" y="40" textAnchor="middle" fill="#E9D5FF" fontSize="9.5" fontWeight="bold">
+                        {mission.codeName}
+                      </text>
+                      <text x="293" y="55" textAnchor="middle" fill="#94A3B8" fontSize="8">
+                        {wiring.length} WIRES
+                      </text>
 
-                  {wiring.map((w, idx) => {
-                    const y = 78 + idx * 22;
-                    const isIsolated = highlightedWireIndex !== null;
-                    const isActive = highlightedWireIndex === idx;
-                    const opacity = isIsolated ? (isActive ? 1 : 0.22) : 1;
-                    return (
-                      <g
-                        key={idx}
-                        opacity={opacity}
-                        className="cursor-pointer"
-                        onMouseEnter={() => setHoveredWireIndex(idx)}
-                        onMouseLeave={() => setHoveredWireIndex(null)}
-                        onClick={() => {
-                          soundEngine.playClick();
-                          setLockedWireIndex((prev) => (prev === idx ? null : idx));
-                        }}
-                      >
-                        <line
-                          x1="125"
-                          y1={y}
-                          x2="235"
-                          y2={y}
-                          stroke={WIRE_COLOR_HEX[w.wireColor]}
-                          strokeWidth={isActive ? '4.5' : '2.5'}
-                        />
-                        <circle cx="125" cy={y} r={isActive ? '4.5' : '3.5'} fill={WIRE_COLOR_HEX[w.wireColor]} />
-                        <circle cx="235" cy={y} r={isActive ? '4.5' : '3.5'} fill={WIRE_COLOR_HEX[w.wireColor]} />
-                        <text x="118" y={y + 3} textAnchor="end" fill="#E2E8F0" fontSize="8" fontFamily="monospace">
-                          {w.boardPin.slice(0, 12)}
-                        </text>
-                        <text x="242" y={y + 3} textAnchor="start" fill="#CBD5E1" fontSize="8" fontFamily="monospace">
-                          {w.componentPin.slice(0, 14)}
-                        </text>
-                      </g>
-                    );
-                  })}
-                </svg>
-              </div>
+                      {wiring.map((w, idx) => {
+                        const y = 78 + idx * 22;
+                        const isIsolated = highlightedWireIndex !== null;
+                        const isActive = highlightedWireIndex === idx;
+                        const opacity = isIsolated ? (isActive ? 1 : 0.22) : 1;
+                        return (
+                          <g
+                            key={w.id}
+                            opacity={opacity}
+                            className="cursor-pointer"
+                            onMouseEnter={() => setHoveredWireIndex(idx)}
+                            onMouseLeave={() => setHoveredWireIndex(null)}
+                            onClick={() => {
+                              soundEngine.playClick();
+                              setLockedWireIndex((prev) => (prev === idx ? null : idx));
+                            }}
+                          >
+                            <line
+                              x1="126"
+                              y1={y}
+                              x2="234"
+                              y2={y}
+                              stroke={WIRE_COLOR_HEX[w.wireColor]}
+                              strokeWidth={isActive ? '4.5' : '2.5'}
+                            />
+                            <circle cx="126" cy={y} r={isActive ? '4.5' : '3.5'} fill={WIRE_COLOR_HEX[w.wireColor]} />
+                            <circle cx="234" cy={y} r={isActive ? '4.5' : '3.5'} fill={WIRE_COLOR_HEX[w.wireColor]} />
+                            <text x="119" y={y + 3} textAnchor="end" fill="#E2E8F0" fontSize="7.5" fontFamily="monospace">
+                              {w.boardPin.slice(0, 14)}
+                            </text>
+                            <text x="241" y={y + 3} textAnchor="start" fill="#CBD5E1" fontSize="7.5" fontFamily="monospace">
+                              {w.componentPin.slice(0, 15)}
+                            </text>
+                          </g>
+                        );
+                      })}
+                    </svg>
+                  </div>
+                );
+              })()
             )}
           </div>
 
           {/* Right 5 Cols: Interactive Synced Pin-to-Pin Wiring Matrix */}
           <div className="lg:col-span-5 rounded-xl border border-slate-700/80 bg-[#070B14]/85 p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-rajdhani text-xs font-bold uppercase tracking-widest text-spark">
-                {lang === 'en' ? `PIN-TO-PIN WIRING MATRIX (${board.toUpperCase()})` : `වයර් සම්බන්ධ කරන වගුව (${board.toUpperCase()})`}
-              </h3>
+              <div className="flex items-center gap-2">
+                <h3 className="font-rajdhani text-xs font-bold uppercase tracking-widest text-spark">
+                  {lang === 'en' ? `PIN-TO-PIN WIRING MATRIX (${board.toUpperCase()})` : `වයර් සම්බන්ධ කරන වගුව (${board.toUpperCase()})`}
+                </h3>
+                <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-300">
+                  {wiring.length}
+                </span>
+              </div>
               {lockedWireIndex !== null && (
                 <button
                   onClick={() => {
@@ -934,9 +945,9 @@ export const MissionHangarTab: React.FC = () => {
               {cv.traceHint[lang]}
             </p>
 
-            <div className="overflow-x-auto">
+            <div className="max-h-[430px] overflow-x-auto overflow-y-auto pr-1">
               <table className="w-full text-left text-xs">
-                <thead>
+                <thead className="sticky top-0 z-10 bg-[#070B14]">
                   <tr className="border-b border-slate-700 text-slate-400">
                     <th className="pb-2 pr-2">#</th>
                     <th className="pb-2 pr-2">Component Pin</th>
@@ -949,9 +960,17 @@ export const MissionHangarTab: React.FC = () => {
                     const isHighlighted = highlightedWireIndex === i;
                     const isLocked = lockedWireIndex === i;
                     const isDimmed = highlightedWireIndex !== null && !isHighlighted;
+                    const sigBadge =
+                      row.signalType === 'power'
+                        ? { label: 'PWR', cls: 'bg-rose-500/20 text-rose-300 border-rose-500/40' }
+                        : row.signalType === 'gnd'
+                        ? { label: 'GND', cls: 'bg-slate-600/30 text-slate-300 border-slate-500/40' }
+                        : row.signalType === 'input'
+                        ? { label: 'IN', cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' }
+                        : { label: 'OUT', cls: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' };
                     return (
                       <tr
-                        key={i}
+                        key={row.id}
                         onMouseEnter={() => setHoveredWireIndex(i)}
                         onMouseLeave={() => setHoveredWireIndex(null)}
                         onClick={() => {
@@ -966,10 +985,10 @@ export const MissionHangarTab: React.FC = () => {
                             : 'hover:bg-slate-800/60'
                         }`}
                       >
-                        <td className="py-2.5 pl-1.5 pr-2 whitespace-nowrap">
+                        <td className="py-2 pl-1.5 pr-2 whitespace-nowrap">
                           <div className="flex items-center gap-1.5">
                             <span
-                              className="inline-block h-3 w-5 rounded-full border border-white/25 shrink-0"
+                              className="inline-block h-3 w-4 rounded-full border border-white/25 shrink-0"
                               style={{ backgroundColor: WIRE_COLOR_HEX[row.wireColor] }}
                             />
                             <span className={`font-mono text-[10px] font-bold ${isLocked ? 'text-spark' : 'text-slate-400'}`}>
@@ -977,11 +996,16 @@ export const MissionHangarTab: React.FC = () => {
                             </span>
                           </div>
                         </td>
-                        <td className="py-2.5 pr-2 font-mono text-[11px]">{row.componentPin}</td>
-                        <td className="py-2.5 pr-2 font-mono text-[11px] font-bold text-energon whitespace-nowrap">
-                          {row.boardPin}
+                        <td className="py-2 pr-2 font-mono text-[11px]">{row.componentPin}</td>
+                        <td className="py-2 pr-2 font-mono text-[11px] font-bold text-energon whitespace-nowrap">
+                          <div className="flex items-center gap-1.5">
+                            <span>{row.boardPin}</span>
+                            <span className={`rounded border px-1 py-0.2 text-[9px] font-mono font-bold ${sigBadge.cls}`}>
+                              {sigBadge.label}
+                            </span>
+                          </div>
                         </td>
-                        <td className="py-2.5 pr-1.5 text-[11px] text-slate-300">{row.note[lang]}</td>
+                        <td className="py-2 pr-1.5 text-[11px] text-slate-300">{row.note[lang]}</td>
                       </tr>
                     );
                   })}

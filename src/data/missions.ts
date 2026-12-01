@@ -1,8 +1,12 @@
 import { BiText, BoardType, MissionTier } from '../types';
 
 export interface WireRow {
+  id: string;
   componentPin: string;
   boardPin: string;
+  fromAnchor: string;
+  toAnchor: string;
+  signalType: 'power' | 'gnd' | 'input' | 'output';
   wireColor: 'red' | 'black' | 'cyan' | 'amber' | 'green' | 'purple';
   note: BiText;
 }
@@ -57,12 +61,48 @@ export const MISSIONS: MissionData[] = [
     },
     wiring: {
       uno: [
-        { componentPin: 'LED Long Leg (+) via 220Ω', boardPin: 'D13', wireColor: 'cyan', note: { en: 'Digital Output signal', si: 'Digital Output signal එක' } },
-        { componentPin: 'LED Short Leg (-)', boardPin: 'GND', wireColor: 'black', note: { en: 'Ground return path', si: 'Negative (GND) සම්බන්ධතාව' } }
+        {
+          id: 'm01-uno-led-sig',
+          componentPin: 'LED (+) via 220Ω',
+          boardPin: 'D13',
+          fromAnchor: 'D13',
+          toAnchor: 'LED1_RES_IN',
+          signalType: 'output',
+          wireColor: 'cyan',
+          note: { en: 'Digital Output signal', si: 'Digital Output signal එක' }
+        },
+        {
+          id: 'm01-uno-led-gnd',
+          componentPin: 'LED Short Leg (-)',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'LED1_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Ground return path', si: 'Negative (GND) සම්බන්ධතාව' }
+        }
       ],
       esp32: [
-        { componentPin: 'LED Long Leg (+) via 220Ω', boardPin: 'GPIO 2', wireColor: 'cyan', note: { en: 'Also drives onboard blue LED', si: 'Board එකේ blue LED එකටත් සම්බන්ධයි' } },
-        { componentPin: 'LED Short Leg (-)', boardPin: 'GND', wireColor: 'black', note: { en: 'Ground return path', si: 'Negative (GND) සම්බන්ධතාව' } }
+        {
+          id: 'm01-esp32-led-sig',
+          componentPin: 'LED (+) via 220Ω',
+          boardPin: 'GPIO 2',
+          fromAnchor: 'GPIO2',
+          toAnchor: 'LED1_RES_IN',
+          signalType: 'output',
+          wireColor: 'cyan',
+          note: { en: 'Also drives onboard blue LED', si: 'Board එකේ blue LED එකටත් සම්බන්ධයි' }
+        },
+        {
+          id: 'm01-esp32-led-gnd',
+          componentPin: 'LED Short Leg (-)',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'LED1_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Ground return path', si: 'Negative (GND) සම්බන්ධතාව' }
+        }
       ]
     },
     code: {
@@ -146,16 +186,88 @@ void loop() {
     },
     wiring: {
       uno: [
-        { componentPin: 'Red LED (+) via 220Ω', boardPin: 'D10', wireColor: 'red', note: { en: 'STOP signal', si: 'STOP සංඥාව' } },
-        { componentPin: 'Yellow LED (+) via 220Ω', boardPin: 'D9', wireColor: 'amber', note: { en: 'READY signal', si: 'READY සංඥාව' } },
-        { componentPin: 'Green LED (+) via 220Ω', boardPin: 'D8', wireColor: 'green', note: { en: 'GO signal', si: 'GO සංඥාව' } },
-        { componentPin: 'All LED (-) Rails', boardPin: 'GND', wireColor: 'black', note: { en: 'Shared ground rail', si: 'පොදු GND සම්බන්ධතාව' } }
+        {
+          id: 'm02-uno-red',
+          componentPin: 'Red LED (+) via 220Ω',
+          boardPin: 'D10',
+          fromAnchor: 'D10',
+          toAnchor: 'LED_RED_IN',
+          signalType: 'output',
+          wireColor: 'red',
+          note: { en: 'STOP signal', si: 'STOP සංඥාව' }
+        },
+        {
+          id: 'm02-uno-yel',
+          componentPin: 'Yellow LED (+) via 220Ω',
+          boardPin: 'D9',
+          fromAnchor: 'D9',
+          toAnchor: 'LED_YEL_IN',
+          signalType: 'output',
+          wireColor: 'amber',
+          note: { en: 'READY signal', si: 'READY සංඥාව' }
+        },
+        {
+          id: 'm02-uno-grn',
+          componentPin: 'Green LED (+) via 220Ω',
+          boardPin: 'D8',
+          fromAnchor: 'D8',
+          toAnchor: 'LED_GRN_IN',
+          signalType: 'output',
+          wireColor: 'green',
+          note: { en: 'GO signal', si: 'GO සංඥාව' }
+        },
+        {
+          id: 'm02-uno-gnd',
+          componentPin: 'Breadboard (-) Rail',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'BB_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Shared LED cathode ground rail', si: 'LED 3ම පොදු GND පේළිය' }
+        }
       ],
       esp32: [
-        { componentPin: 'Red LED (+) via 220Ω', boardPin: 'GPIO 25', wireColor: 'red', note: { en: 'STOP signal', si: 'STOP සංඥාව' } },
-        { componentPin: 'Yellow LED (+) via 220Ω', boardPin: 'GPIO 26', wireColor: 'amber', note: { en: 'READY signal', si: 'READY සංඥාව' } },
-        { componentPin: 'Green LED (+) via 220Ω', boardPin: 'GPIO 27', wireColor: 'green', note: { en: 'GO signal', si: 'GO සංඥාව' } },
-        { componentPin: 'All LED (-) Rails', boardPin: 'GND', wireColor: 'black', note: { en: 'Shared ground rail', si: 'පොදු GND සම්බන්ධතාව' } }
+        {
+          id: 'm02-esp32-red',
+          componentPin: 'Red LED (+) via 220Ω',
+          boardPin: 'GPIO 25',
+          fromAnchor: 'GPIO25',
+          toAnchor: 'LED_RED_IN',
+          signalType: 'output',
+          wireColor: 'red',
+          note: { en: 'STOP signal', si: 'STOP සංඥාව' }
+        },
+        {
+          id: 'm02-esp32-yel',
+          componentPin: 'Yellow LED (+) via 220Ω',
+          boardPin: 'GPIO 26',
+          fromAnchor: 'GPIO26',
+          toAnchor: 'LED_YEL_IN',
+          signalType: 'output',
+          wireColor: 'amber',
+          note: { en: 'READY signal', si: 'READY සංඥාව' }
+        },
+        {
+          id: 'm02-esp32-grn',
+          componentPin: 'Green LED (+) via 220Ω',
+          boardPin: 'GPIO 27',
+          fromAnchor: 'GPIO27',
+          toAnchor: 'LED_GRN_IN',
+          signalType: 'output',
+          wireColor: 'green',
+          note: { en: 'GO signal', si: 'GO සංඥාව' }
+        },
+        {
+          id: 'm02-esp32-gnd',
+          componentPin: 'Breadboard (-) Rail',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'BB_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Shared LED cathode ground rail', si: 'LED 3ම පොදු GND පේළිය' }
+        }
       ]
     },
     code: {
@@ -255,18 +367,168 @@ void loop() {
     },
     wiring: {
       uno: [
-        { componentPin: 'HC-SR04 VCC', boardPin: '5V', wireColor: 'red', note: { en: 'Sensor power', si: 'Sensor විදුලිය' } },
-        { componentPin: 'HC-SR04 GND', boardPin: 'GND', wireColor: 'black', note: { en: 'Common Ground', si: 'Ground සම්බන්ධතාව' } },
-        { componentPin: 'HC-SR04 TRIG', boardPin: 'D9', wireColor: 'cyan', note: { en: 'Sends 10µs ultrasonic ping', si: 'ශබ්ද තරංග යවන pin එක' } },
-        { componentPin: 'HC-SR04 ECHO', boardPin: 'D10', wireColor: 'amber', note: { en: 'Reads returning echo pulse', si: 'ආපසු එන echo එක කියවන pin එක' } },
-        { componentPin: 'Buzzer (+) & Alert LED', boardPin: 'D6', wireColor: 'purple', note: { en: 'Alarm output', si: 'Alarm පිටවීම' } }
+        {
+          id: 'm03-uno-hcsr04-vcc',
+          componentPin: 'HC-SR04 VCC',
+          boardPin: '5V',
+          fromAnchor: '5V',
+          toAnchor: 'HCSR04_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: '5V sensor power', si: 'Sensor 5V විදුලිය' }
+        },
+        {
+          id: 'm03-uno-hcsr04-gnd',
+          componentPin: 'HC-SR04 GND',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'HCSR04_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Sensor ground return', si: 'Sensor Ground සම්බන්ධතාව' }
+        },
+        {
+          id: 'm03-uno-hcsr04-trig',
+          componentPin: 'HC-SR04 TRIG',
+          boardPin: 'D9',
+          fromAnchor: 'D9',
+          toAnchor: 'HCSR04_TRIG',
+          signalType: 'output',
+          wireColor: 'cyan',
+          note: { en: 'Sends 10µs ultrasonic ping', si: 'ශබ්ද තරංග යවන pin එක' }
+        },
+        {
+          id: 'm03-uno-hcsr04-echo',
+          componentPin: 'HC-SR04 ECHO',
+          boardPin: 'D10',
+          fromAnchor: 'D10',
+          toAnchor: 'HCSR04_ECHO',
+          signalType: 'input',
+          wireColor: 'amber',
+          note: { en: 'Reads returning 5V echo pulse', si: 'ආපසු එන 5V echo එක කියවයි' }
+        },
+        {
+          id: 'm03-uno-alert-led',
+          componentPin: 'Red LED (+) via 220Ω',
+          boardPin: 'D6',
+          fromAnchor: 'D6',
+          toAnchor: 'ALERT_LED_IN',
+          signalType: 'output',
+          wireColor: 'purple',
+          note: { en: 'Intruder visual alarm output', si: 'රතු අනතුරු ඇඟවීමේ LED එක' }
+        },
+        {
+          id: 'm03-uno-buzzer-pos',
+          componentPin: 'Active Buzzer (+)',
+          boardPin: 'D6',
+          fromAnchor: 'D6',
+          toAnchor: 'BUZZER_POS',
+          signalType: 'output',
+          wireColor: 'purple',
+          note: { en: 'Intruder audio siren output', si: 'අනතුරු ඇඟවීමේ Buzzer එක' }
+        },
+        {
+          id: 'm03-uno-alarm-gnd',
+          componentPin: 'Buzzer & LED (-) Rail',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'BB_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Shared ground for LED & Buzzer', si: 'LED සහ Buzzer පොදු GND' }
+        }
       ],
       esp32: [
-        { componentPin: 'HC-SR04 VCC', boardPin: 'VIN (5V)', wireColor: 'red', note: { en: 'Sensor requires 5V supply', si: 'HC-SR04 සඳහා 5V VIN වලින් ගන්න' } },
-        { componentPin: 'HC-SR04 GND', boardPin: 'GND', wireColor: 'black', note: { en: 'Common Ground', si: 'Ground සම්බන්ධතාව' } },
-        { componentPin: 'HC-SR04 TRIG', boardPin: 'GPIO 5', wireColor: 'cyan', note: { en: '3.3V triggers HC-SR04 fine', si: '3.3V වලින් TRIG වැඩ කරනවා' } },
-        { componentPin: 'HC-SR04 ECHO (via 1kΩ+2kΩ Divider!)', boardPin: 'GPIO 18', wireColor: 'amber', note: { en: 'Steps 5V Echo down to safe 3.3V', si: '5V Echo එක ආරක්ෂිත 3.3V කරනවා' } },
-        { componentPin: 'Buzzer (+) & Alert LED', boardPin: 'GPIO 19', wireColor: 'purple', note: { en: 'Alarm output', si: 'Alarm පිටවීම' } }
+        {
+          id: 'm03-esp32-hcsr04-vcc',
+          componentPin: 'HC-SR04 VCC',
+          boardPin: 'VIN (5V)',
+          fromAnchor: 'VIN',
+          toAnchor: 'HCSR04_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: 'Sensor requires 5V from VIN', si: 'HC-SR04 සඳහා 5V VIN වලින් ගන්න' }
+        },
+        {
+          id: 'm03-esp32-hcsr04-gnd',
+          componentPin: 'HC-SR04 GND',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'HCSR04_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Sensor ground return', si: 'Sensor Ground සම්බන්ධතාව' }
+        },
+        {
+          id: 'm03-esp32-hcsr04-trig',
+          componentPin: 'HC-SR04 TRIG',
+          boardPin: 'GPIO 5',
+          fromAnchor: 'GPIO5',
+          toAnchor: 'HCSR04_TRIG',
+          signalType: 'output',
+          wireColor: 'cyan',
+          note: { en: '3.3V triggers HC-SR04 safely', si: '3.3V වලින් TRIG වැඩ කරයි' }
+        },
+        {
+          id: 'm03-esp32-echo-div-in',
+          componentPin: '1kΩ Divider IN',
+          boardPin: 'HC-SR04 ECHO',
+          fromAnchor: 'HCSR04_ECHO',
+          toAnchor: 'DIVIDER_IN',
+          signalType: 'input',
+          wireColor: 'amber',
+          note: { en: '5V Echo enters 1kΩ resistor', si: '5V Echo එක 1kΩ Resistor එකට' }
+        },
+        {
+          id: 'm03-esp32-echo-div-out',
+          componentPin: 'Divider 3.3V Junction',
+          boardPin: 'GPIO 18',
+          fromAnchor: 'GPIO18',
+          toAnchor: 'DIVIDER_OUT',
+          signalType: 'input',
+          wireColor: 'amber',
+          note: { en: 'Safe 3.3V stepped echo to GPIO 18', si: 'ආරක්ෂිත 3.3V Echo → GPIO 18' }
+        },
+        {
+          id: 'm03-esp32-div-gnd',
+          componentPin: '2kΩ Divider GND',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'DIVIDER_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Completes 1kΩ+2kΩ voltage divider', si: 'Voltage Divider GND සම්බන්ධතාව' }
+        },
+        {
+          id: 'm03-esp32-alert-led',
+          componentPin: 'Red LED (+) via 220Ω',
+          boardPin: 'GPIO 19',
+          fromAnchor: 'GPIO19',
+          toAnchor: 'ALERT_LED_IN',
+          signalType: 'output',
+          wireColor: 'purple',
+          note: { en: 'Intruder visual alarm output', si: 'රතු අනතුරු ඇඟවීමේ LED එක' }
+        },
+        {
+          id: 'm03-esp32-buzzer-pos',
+          componentPin: 'Active Buzzer (+)',
+          boardPin: 'GPIO 19',
+          fromAnchor: 'GPIO19',
+          toAnchor: 'BUZZER_POS',
+          signalType: 'output',
+          wireColor: 'purple',
+          note: { en: 'Intruder audio siren output', si: 'අනතුරු ඇඟවීමේ Buzzer එක' }
+        },
+        {
+          id: 'm03-esp32-alarm-gnd',
+          componentPin: 'Buzzer & LED (-) Rail',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'BB_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Shared ground for LED & Buzzer', si: 'LED සහ Buzzer පොදු GND' }
+        }
       ]
     },
     code: {
@@ -375,16 +637,148 @@ void loop() {
     },
     wiring: {
       uno: [
-        { componentPin: 'IR Sensor OUT', boardPin: 'D2', wireColor: 'cyan', note: { en: 'LOW when object detected', si: 'වස්තුවක් ඇති විට LOW වේ' } },
-        { componentPin: 'SG90 Signal (Orange/Yellow)', boardPin: 'D9 (~PWM)', wireColor: 'amber', note: { en: 'PWM angle signal', si: 'PWM කෝණ පාලන signal' } },
-        { componentPin: 'IR VCC + SG90 Red (+)', boardPin: '5V (or Ext 5V)', wireColor: 'red', note: { en: '5V Power', si: '5V විදුලිය' } },
-        { componentPin: 'IR GND + SG90 Brown (-)', boardPin: 'GND', wireColor: 'black', note: { en: 'Common Ground', si: 'පොදු GND' } }
+        {
+          id: 'm04-uno-ir-vcc',
+          componentPin: 'IR Sensor VCC',
+          boardPin: '5V',
+          fromAnchor: '5V',
+          toAnchor: 'IR_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: '5V power for IR sensor', si: 'IR Sensor එකට 5V විදුලිය' }
+        },
+        {
+          id: 'm04-uno-ir-gnd',
+          componentPin: 'IR Sensor GND',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'IR_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'IR sensor ground', si: 'IR Sensor GND සම්බන්ධතාව' }
+        },
+        {
+          id: 'm04-uno-ir-out',
+          componentPin: 'IR Sensor OUT',
+          boardPin: 'D2',
+          fromAnchor: 'D2',
+          toAnchor: 'IR_OUT',
+          signalType: 'input',
+          wireColor: 'cyan',
+          note: { en: 'LOW when vehicle detected', si: 'වාහනයක් ඇති විට LOW වේ' }
+        },
+        {
+          id: 'm04-uno-servo-sig',
+          componentPin: 'SG90 Signal (Orange)',
+          boardPin: 'D9',
+          fromAnchor: 'D9',
+          toAnchor: 'SERVO1_SIG',
+          signalType: 'output',
+          wireColor: 'amber',
+          note: { en: '50Hz PWM barrier angle signal', si: 'PWM ගේට්ටු කෝණ සංඥාව' }
+        },
+        {
+          id: 'm04-uno-servo-vcc',
+          componentPin: 'SG90 Red (+)',
+          boardPin: 'EXT 5V (+)',
+          fromAnchor: 'EXT_5V',
+          toAnchor: 'SERVO1_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: 'External 5V rail for servo torque', si: 'Servo එකට වෙනම External 5V' }
+        },
+        {
+          id: 'm04-uno-servo-gnd',
+          componentPin: 'SG90 Brown (-)',
+          boardPin: 'EXT 5V (-)',
+          fromAnchor: 'EXT_GND',
+          toAnchor: 'SERVO1_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Servo ground to external supply', si: 'Servo GND සම්බන්ධතාව' }
+        },
+        {
+          id: 'm04-uno-common-gnd',
+          componentPin: 'External 5V (-)',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'EXT_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'MANDATORY Common GND link', si: 'අනිවාර්ය Common GND සබැඳිය' }
+        }
       ],
       esp32: [
-        { componentPin: 'IR Sensor VCC / OUT', boardPin: '3.3V / GPIO 14', wireColor: 'cyan', note: { en: 'Power IR at 3.3V for safe logic', si: 'ආරක්ෂාවට IR එකට 3.3V දෙන්න' } },
-        { componentPin: 'SG90 Signal (Orange/Yellow)', boardPin: 'GPIO 13', wireColor: 'amber', note: { en: 'PWM servo signal', si: 'PWM Servo පාලනය' } },
-        { componentPin: 'SG90 Red (+)', boardPin: 'VIN (5V) / Ext 5V', wireColor: 'red', note: { en: 'Servo needs 5V power', si: 'Servo එකට 5V අවශ්‍යයි' } },
-        { componentPin: 'All GND Pins', boardPin: 'GND', wireColor: 'black', note: { en: 'Common Ground', si: 'පොදු GND' } }
+        {
+          id: 'm04-esp32-ir-vcc',
+          componentPin: 'IR Sensor VCC',
+          boardPin: '3.3V',
+          fromAnchor: '3V3',
+          toAnchor: 'IR_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: 'Power IR at 3.3V for safe logic', si: 'ආරක්ෂාවට IR එකට 3.3V දෙන්න' }
+        },
+        {
+          id: 'm04-esp32-ir-gnd',
+          componentPin: 'IR Sensor GND',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'IR_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'IR sensor ground', si: 'IR Sensor GND සම්බන්ධතාව' }
+        },
+        {
+          id: 'm04-esp32-ir-out',
+          componentPin: 'IR Sensor OUT',
+          boardPin: 'GPIO 14',
+          fromAnchor: 'GPIO14',
+          toAnchor: 'IR_OUT',
+          signalType: 'input',
+          wireColor: 'cyan',
+          note: { en: '3.3V safe digital input', si: '3.3V ආරක්ෂිත Digital Input' }
+        },
+        {
+          id: 'm04-esp32-servo-sig',
+          componentPin: 'SG90 Signal (Orange)',
+          boardPin: 'GPIO 13',
+          fromAnchor: 'GPIO13',
+          toAnchor: 'SERVO1_SIG',
+          signalType: 'output',
+          wireColor: 'amber',
+          note: { en: 'ESP32Servo PWM control', si: 'ESP32Servo PWM පාලනය' }
+        },
+        {
+          id: 'm04-esp32-servo-vcc',
+          componentPin: 'SG90 Red (+)',
+          boardPin: 'EXT 5V (+)',
+          fromAnchor: 'EXT_5V',
+          toAnchor: 'SERVO1_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: 'External 5V supply for SG90', si: 'SG90 සඳහා External 5V විදුලිය' }
+        },
+        {
+          id: 'm04-esp32-servo-gnd',
+          componentPin: 'SG90 Brown (-)',
+          boardPin: 'EXT 5V (-)',
+          fromAnchor: 'EXT_GND',
+          toAnchor: 'SERVO1_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Servo ground return', si: 'Servo GND සම්බන්ධතාව' }
+        },
+        {
+          id: 'm04-esp32-common-gnd',
+          componentPin: 'External 5V (-)',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'EXT_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'MANDATORY Common GND link', si: 'අනිවාර්ය Common GND සබැඳිය' }
+        }
       ]
     },
     code: {
@@ -486,18 +880,268 @@ void loop() {
     },
     wiring: {
       uno: [
-        { componentPin: 'L298N IN1 / IN2 (Left Motor)', boardPin: 'D4 / D5', wireColor: 'cyan', note: { en: 'Controls Left wheel direction', si: 'වම් රෝදයේ දිශාව' } },
-        { componentPin: 'L298N IN3 / IN4 (Right Motor)', boardPin: 'D6 / D7', wireColor: 'green', note: { en: 'Controls Right wheel direction', si: 'දකුණු රෝදයේ දිශාව' } },
-        { componentPin: 'HC-SR04 TRIG / ECHO', boardPin: 'D9 / D10', wireColor: 'amber', note: { en: 'Front obstacle radar', si: 'ඉදිරිපස බාධක Radar එක' } },
-        { componentPin: 'Battery (+) → L298N 12V', boardPin: 'L298N 5V → VIN', wireColor: 'red', note: { en: 'Powers motors & board', si: 'Motors සහ Board විදුලිය' } },
-        { componentPin: 'Battery (-) + L298N GND', boardPin: 'Arduino GND', wireColor: 'black', note: { en: 'MANDATORY Common GND', si: 'අනිවාර්ය Common GND' } }
+        {
+          id: 'm05-uno-in1',
+          componentPin: 'L298N IN1',
+          boardPin: 'D4',
+          fromAnchor: 'D4',
+          toAnchor: 'L298N_IN1',
+          signalType: 'output',
+          wireColor: 'cyan',
+          note: { en: 'Left motor forward bit', si: 'වම් මෝටරය ඉදිරිපස පාලනය' }
+        },
+        {
+          id: 'm05-uno-in2',
+          componentPin: 'L298N IN2',
+          boardPin: 'D5',
+          fromAnchor: 'D5',
+          toAnchor: 'L298N_IN2',
+          signalType: 'output',
+          wireColor: 'cyan',
+          note: { en: 'Left motor reverse bit', si: 'වම් මෝටරය පසුපස පාලනය' }
+        },
+        {
+          id: 'm05-uno-in3',
+          componentPin: 'L298N IN3',
+          boardPin: 'D6',
+          fromAnchor: 'D6',
+          toAnchor: 'L298N_IN3',
+          signalType: 'output',
+          wireColor: 'green',
+          note: { en: 'Right motor forward bit', si: 'දකුණු මෝටරය ඉදිරිපස පාලනය' }
+        },
+        {
+          id: 'm05-uno-in4',
+          componentPin: 'L298N IN4',
+          boardPin: 'D7',
+          fromAnchor: 'D7',
+          toAnchor: 'L298N_IN4',
+          signalType: 'output',
+          wireColor: 'green',
+          note: { en: 'Right motor reverse bit', si: 'දකුණු මෝටරය පසුපස පාලනය' }
+        },
+        {
+          id: 'm05-uno-hcsr04-vcc',
+          componentPin: 'HC-SR04 VCC',
+          boardPin: '5V',
+          fromAnchor: '5V',
+          toAnchor: 'HCSR04_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: '5V ultrasonic sensor power', si: 'Ultrasonic Sensor 5V විදුලිය' }
+        },
+        {
+          id: 'm05-uno-hcsr04-gnd',
+          componentPin: 'HC-SR04 GND',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'HCSR04_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Ultrasonic ground return', si: 'Ultrasonic GND සම්බන්ධතාව' }
+        },
+        {
+          id: 'm05-uno-hcsr04-trig',
+          componentPin: 'HC-SR04 TRIG',
+          boardPin: 'D9',
+          fromAnchor: 'D9',
+          toAnchor: 'HCSR04_TRIG',
+          signalType: 'output',
+          wireColor: 'amber',
+          note: { en: 'Ultrasonic trigger ping', si: 'Ultrasonic Trigger සංඥාව' }
+        },
+        {
+          id: 'm05-uno-hcsr04-echo',
+          componentPin: 'HC-SR04 ECHO',
+          boardPin: 'D10',
+          fromAnchor: 'D10',
+          toAnchor: 'HCSR04_ECHO',
+          signalType: 'input',
+          wireColor: 'amber',
+          note: { en: 'Returning obstacle echo', si: 'ආපසු එන Echo සංඥාව' }
+        },
+        {
+          id: 'm05-uno-bat-pos',
+          componentPin: 'L298N 12V Input',
+          boardPin: '7.4V BAT (+)',
+          fromAnchor: 'BAT_POS',
+          toAnchor: 'L298N_12V',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: 'Main battery power for DC motors', si: 'DC Motors සඳහා 7.4V Battery බලය' }
+        },
+        {
+          id: 'm05-uno-l298n-5v',
+          componentPin: 'L298N 5V Out',
+          boardPin: 'VIN',
+          fromAnchor: 'L298N_5V',
+          toAnchor: 'VIN',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: 'Regulated 5V feed to board', si: 'Board එකට 5V බල සැපයුම' }
+        },
+        {
+          id: 'm05-uno-bat-gnd',
+          componentPin: 'L298N GND',
+          boardPin: '7.4V BAT (-)',
+          fromAnchor: 'BAT_GND',
+          toAnchor: 'L298N_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Battery negative to L298N', si: 'Battery (-) සිට L298N GND' }
+        },
+        {
+          id: 'm05-uno-common-gnd',
+          componentPin: 'L298N GND',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'L298N_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'MANDATORY Common GND', si: 'අනිවාර්ය Common GND' }
+        }
       ],
       esp32: [
-        { componentPin: 'L298N IN1 / IN2 (Left Motor)', boardPin: 'GPIO 26 / 27', wireColor: 'cyan', note: { en: 'Left motor direction', si: 'වම් රෝදයේ දිශාව' } },
-        { componentPin: 'L298N IN3 / IN4 (Right Motor)', boardPin: 'GPIO 14 / 12', wireColor: 'green', note: { en: 'Right motor direction', si: 'දකුණු රෝදයේ දිශාව' } },
-        { componentPin: 'HC-SR04 TRIG / ECHO (Divider!)', boardPin: 'GPIO 5 / 18', wireColor: 'amber', note: { en: '1kΩ+2kΩ Divider on GPIO 18', si: 'GPIO 18 ට Voltage Divider දාන්න' } },
-        { componentPin: 'Battery (+) → L298N 12V', boardPin: 'L298N 5V → VIN', wireColor: 'red', note: { en: '5V regulated feed to VIN', si: 'VIN එකට 5V සැපයුම' } },
-        { componentPin: 'Battery (-) + L298N GND', boardPin: 'ESP32 GND', wireColor: 'black', note: { en: 'MANDATORY Common GND', si: 'අනිවාර්ය Common GND' } }
+        {
+          id: 'm05-esp32-in1',
+          componentPin: 'L298N IN1',
+          boardPin: 'GPIO 26',
+          fromAnchor: 'GPIO26',
+          toAnchor: 'L298N_IN1',
+          signalType: 'output',
+          wireColor: 'cyan',
+          note: { en: 'Left motor forward bit', si: 'වම් මෝටරය ඉදිරිපස පාලනය' }
+        },
+        {
+          id: 'm05-esp32-in2',
+          componentPin: 'L298N IN2',
+          boardPin: 'GPIO 27',
+          fromAnchor: 'GPIO27',
+          toAnchor: 'L298N_IN2',
+          signalType: 'output',
+          wireColor: 'cyan',
+          note: { en: 'Left motor reverse bit', si: 'වම් මෝටරය පසුපස පාලනය' }
+        },
+        {
+          id: 'm05-esp32-in3',
+          componentPin: 'L298N IN3',
+          boardPin: 'GPIO 14',
+          fromAnchor: 'GPIO14',
+          toAnchor: 'L298N_IN3',
+          signalType: 'output',
+          wireColor: 'green',
+          note: { en: 'Right motor forward bit', si: 'දකුණු මෝටරය ඉදිරිපස පාලනය' }
+        },
+        {
+          id: 'm05-esp32-in4',
+          componentPin: 'L298N IN4',
+          boardPin: 'GPIO 12',
+          fromAnchor: 'GPIO12',
+          toAnchor: 'L298N_IN4',
+          signalType: 'output',
+          wireColor: 'green',
+          note: { en: 'Right motor reverse bit', si: 'දකුණු මෝටරය පසුපස පාලනය' }
+        },
+        {
+          id: 'm05-esp32-hcsr04-vcc',
+          componentPin: 'HC-SR04 VCC',
+          boardPin: 'VIN (5V)',
+          fromAnchor: 'VIN',
+          toAnchor: 'HCSR04_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: '5V supply for HC-SR04', si: 'HC-SR04 සඳහා 5V විදුලිය' }
+        },
+        {
+          id: 'm05-esp32-hcsr04-gnd',
+          componentPin: 'HC-SR04 GND',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'HCSR04_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Ultrasonic ground return', si: 'Ultrasonic GND සම්බන්ධතාව' }
+        },
+        {
+          id: 'm05-esp32-hcsr04-trig',
+          componentPin: 'HC-SR04 TRIG',
+          boardPin: 'GPIO 5',
+          fromAnchor: 'GPIO5',
+          toAnchor: 'HCSR04_TRIG',
+          signalType: 'output',
+          wireColor: 'amber',
+          note: { en: 'Ultrasonic trigger ping', si: 'Ultrasonic Trigger සංඥාව' }
+        },
+        {
+          id: 'm05-esp32-echo-div-in',
+          componentPin: '1kΩ Divider IN',
+          boardPin: 'HC-SR04 ECHO',
+          fromAnchor: 'HCSR04_ECHO',
+          toAnchor: 'DIVIDER_IN',
+          signalType: 'input',
+          wireColor: 'amber',
+          note: { en: '5V Echo enters 1kΩ resistor', si: '5V Echo → 1kΩ Divider' }
+        },
+        {
+          id: 'm05-esp32-echo-div-out',
+          componentPin: 'Divider 3.3V Junction',
+          boardPin: 'GPIO 18',
+          fromAnchor: 'GPIO18',
+          toAnchor: 'DIVIDER_OUT',
+          signalType: 'input',
+          wireColor: 'amber',
+          note: { en: '3.3V safe Echo to GPIO 18', si: 'ආරක්ෂිත 3.3V Echo → GPIO 18' }
+        },
+        {
+          id: 'm05-esp32-div-gnd',
+          componentPin: '2kΩ Divider GND',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'DIVIDER_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: '2kΩ resistor shunt to GND', si: '2kΩ Resistor → GND' }
+        },
+        {
+          id: 'm05-esp32-bat-pos',
+          componentPin: 'L298N 12V Input',
+          boardPin: '7.4V BAT (+)',
+          fromAnchor: 'BAT_POS',
+          toAnchor: 'L298N_12V',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: 'Main 7.4V motor battery', si: 'Motors සඳහා 7.4V Battery බලය' }
+        },
+        {
+          id: 'm05-esp32-l298n-5v',
+          componentPin: 'L298N 5V Out',
+          boardPin: 'VIN (5V)',
+          fromAnchor: 'L298N_5V',
+          toAnchor: 'VIN',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: '5V regulated feed to ESP32 VIN', si: 'ESP32 VIN එකට 5V සැපයුම' }
+        },
+        {
+          id: 'm05-esp32-bat-gnd',
+          componentPin: 'L298N GND',
+          boardPin: '7.4V BAT (-)',
+          fromAnchor: 'BAT_GND',
+          toAnchor: 'L298N_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Battery negative to L298N', si: 'Battery (-) සිට L298N GND' }
+        },
+        {
+          id: 'm05-esp32-common-gnd',
+          componentPin: 'L298N GND',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'L298N_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'MANDATORY Common GND', si: 'අනිවාර්ය Common GND' }
+        }
       ]
     },
     code: {
@@ -625,18 +1269,228 @@ void loop() {
     },
     wiring: {
       uno: [
-        { componentPin: 'HC-05 TXD → Uno Soft-RX', boardPin: 'D10', wireColor: 'cyan', note: { en: 'Receives BT commands', si: 'Bluetooth විධාන ලබාගනී' } },
-        { componentPin: 'HC-05 RXD (via 1kΩ/2kΩ Divider!)', boardPin: 'D11', wireColor: 'amber', note: { en: 'Steps 5V TX down to 3.3V', si: '5V TX එක 3.3V කරයි' } },
-        { componentPin: 'L298N IN1 / IN2 (Left)', boardPin: 'D4 / D5', wireColor: 'green', note: { en: 'Left wheels H-Bridge', si: 'වම් රෝද පාලනය' } },
-        { componentPin: 'L298N IN3 / IN4 (Right)', boardPin: 'D6 / D7', wireColor: 'purple', note: { en: 'Right wheels H-Bridge', si: 'දකුණු රෝද පාලනය' } },
-        { componentPin: 'Battery (-) + L298N + HC-05 GND', boardPin: 'Arduino GND', wireColor: 'black', note: { en: 'MANDATORY Common GND', si: 'අනිවාර්ය Common GND' } }
+        {
+          id: 'm06-uno-hc05-vcc',
+          componentPin: 'HC-05 VCC',
+          boardPin: '5V',
+          fromAnchor: '5V',
+          toAnchor: 'HC05_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: '5V power for HC-05 module', si: 'HC-05 සඳහා 5V විදුලිය' }
+        },
+        {
+          id: 'm06-uno-hc05-gnd',
+          componentPin: 'HC-05 GND',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'HC05_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'HC-05 ground return', si: 'HC-05 Ground සම්බන්ධතාව' }
+        },
+        {
+          id: 'm06-uno-hc05-txd',
+          componentPin: 'HC-05 TXD',
+          boardPin: 'D10',
+          fromAnchor: 'D10',
+          toAnchor: 'HC05_TXD',
+          signalType: 'input',
+          wireColor: 'cyan',
+          note: { en: 'Receives BT commands (Soft-RX)', si: 'Bluetooth විධාන ලබාගනී (Soft-RX)' }
+        },
+        {
+          id: 'm06-uno-tx-div-in',
+          componentPin: '1kΩ Divider IN',
+          boardPin: 'D11',
+          fromAnchor: 'D11',
+          toAnchor: 'DIVIDER_IN',
+          signalType: 'output',
+          wireColor: 'amber',
+          note: { en: '5V Soft-TX into 1kΩ resistor', si: '5V Soft-TX → 1kΩ Divider' }
+        },
+        {
+          id: 'm06-uno-tx-div-out',
+          componentPin: 'HC-05 RXD (3.3V)',
+          boardPin: 'Divider 3.3V Out',
+          fromAnchor: 'DIVIDER_OUT',
+          toAnchor: 'HC05_RXD',
+          signalType: 'output',
+          wireColor: 'amber',
+          note: { en: 'Safe 3.3V TX into HC-05 RXD', si: 'ආරක්ෂිත 3.3V → HC-05 RXD' }
+        },
+        {
+          id: 'm06-uno-div-gnd',
+          componentPin: '2kΩ Divider GND',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'DIVIDER_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Completes RX voltage divider', si: 'RX Divider GND සම්බන්ධතාව' }
+        },
+        {
+          id: 'm06-uno-in1',
+          componentPin: 'L298N IN1',
+          boardPin: 'D4',
+          fromAnchor: 'D4',
+          toAnchor: 'L298N_IN1',
+          signalType: 'output',
+          wireColor: 'green',
+          note: { en: 'Left motor forward bit', si: 'වම් රෝද ඉදිරිපස' }
+        },
+        {
+          id: 'm06-uno-in2',
+          componentPin: 'L298N IN2',
+          boardPin: 'D5',
+          fromAnchor: 'D5',
+          toAnchor: 'L298N_IN2',
+          signalType: 'output',
+          wireColor: 'green',
+          note: { en: 'Left motor reverse bit', si: 'වම් රෝද පසුපස' }
+        },
+        {
+          id: 'm06-uno-in3',
+          componentPin: 'L298N IN3',
+          boardPin: 'D6',
+          fromAnchor: 'D6',
+          toAnchor: 'L298N_IN3',
+          signalType: 'output',
+          wireColor: 'purple',
+          note: { en: 'Right motor forward bit', si: 'දකුණු රෝද ඉදිරිපස' }
+        },
+        {
+          id: 'm06-uno-in4',
+          componentPin: 'L298N IN4',
+          boardPin: 'D7',
+          fromAnchor: 'D7',
+          toAnchor: 'L298N_IN4',
+          signalType: 'output',
+          wireColor: 'purple',
+          note: { en: 'Right motor reverse bit', si: 'දකුණු රෝද පසුපස' }
+        },
+        {
+          id: 'm06-uno-bat-pos',
+          componentPin: 'L298N 12V Input',
+          boardPin: '7.4V BAT (+)',
+          fromAnchor: 'BAT_POS',
+          toAnchor: 'L298N_12V',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: 'Main 7.4V battery for motors', si: 'Motors සඳහා 7.4V Battery බලය' }
+        },
+        {
+          id: 'm06-uno-l298n-5v',
+          componentPin: 'L298N 5V Out',
+          boardPin: 'VIN',
+          fromAnchor: 'L298N_5V',
+          toAnchor: 'VIN',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: 'Regulated 5V feed to Uno', si: 'Uno සඳහා 5V බල සැපයුම' }
+        },
+        {
+          id: 'm06-uno-bat-gnd',
+          componentPin: 'L298N GND',
+          boardPin: '7.4V BAT (-)',
+          fromAnchor: 'BAT_GND',
+          toAnchor: 'L298N_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Battery negative to L298N', si: 'Battery (-) සිට L298N GND' }
+        },
+        {
+          id: 'm06-uno-common-gnd',
+          componentPin: 'L298N GND',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'L298N_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'MANDATORY Common GND', si: 'අනිවාර්ය Common GND' }
+        }
       ],
       esp32: [
-        { componentPin: 'Built-in Bluetooth Radio', boardPin: 'INTERNAL', wireColor: 'cyan', note: { en: 'No HC-05 wiring needed!', si: 'වෙනම HC-05 වයර් අවශ්‍ය නැත!' } },
-        { componentPin: 'L298N IN1 / IN2 (Left)', boardPin: 'GPIO 26 / 27', wireColor: 'green', note: { en: 'Left wheels direction', si: 'වම් රෝද දිශාව' } },
-        { componentPin: 'L298N IN3 / IN4 (Right)', boardPin: 'GPIO 14 / 12', wireColor: 'purple', note: { en: 'Right wheels direction', si: 'දකුණු රෝද දිශාව' } },
-        { componentPin: 'L298N 5V Out → ESP32 VIN', boardPin: 'VIN (5V)', wireColor: 'red', note: { en: 'Regulated board power', si: 'Board එකට 5V විදුලිය' } },
-        { componentPin: 'Battery (-) + L298N GND', boardPin: 'ESP32 GND', wireColor: 'black', note: { en: 'MANDATORY Common GND', si: 'අනිවාර්ය Common GND' } }
+        {
+          id: 'm06-esp32-in1',
+          componentPin: 'L298N IN1',
+          boardPin: 'GPIO 26',
+          fromAnchor: 'GPIO26',
+          toAnchor: 'L298N_IN1',
+          signalType: 'output',
+          wireColor: 'green',
+          note: { en: 'Left motor forward bit', si: 'වම් රෝද ඉදිරිපස' }
+        },
+        {
+          id: 'm06-esp32-in2',
+          componentPin: 'L298N IN2',
+          boardPin: 'GPIO 27',
+          fromAnchor: 'GPIO27',
+          toAnchor: 'L298N_IN2',
+          signalType: 'output',
+          wireColor: 'green',
+          note: { en: 'Left motor reverse bit', si: 'වම් රෝද පසුපස' }
+        },
+        {
+          id: 'm06-esp32-in3',
+          componentPin: 'L298N IN3',
+          boardPin: 'GPIO 14',
+          fromAnchor: 'GPIO14',
+          toAnchor: 'L298N_IN3',
+          signalType: 'output',
+          wireColor: 'purple',
+          note: { en: 'Right motor forward bit', si: 'දකුණු රෝද ඉදිරිපස' }
+        },
+        {
+          id: 'm06-esp32-in4',
+          componentPin: 'L298N IN4',
+          boardPin: 'GPIO 12',
+          fromAnchor: 'GPIO12',
+          toAnchor: 'L298N_IN4',
+          signalType: 'output',
+          wireColor: 'purple',
+          note: { en: 'Right motor reverse bit', si: 'දකුණු රෝද පසුපස' }
+        },
+        {
+          id: 'm06-esp32-bat-pos',
+          componentPin: 'L298N 12V Input',
+          boardPin: '7.4V BAT (+)',
+          fromAnchor: 'BAT_POS',
+          toAnchor: 'L298N_12V',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: 'Main 7.4V battery for motors', si: 'Motors සඳහා 7.4V Battery බලය' }
+        },
+        {
+          id: 'm06-esp32-l298n-5v',
+          componentPin: 'L298N 5V Out',
+          boardPin: 'VIN (5V)',
+          fromAnchor: 'L298N_5V',
+          toAnchor: 'VIN',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: 'Regulated 5V feed to ESP32 VIN', si: 'ESP32 VIN එකට 5V විදුලිය' }
+        },
+        {
+          id: 'm06-esp32-bat-gnd',
+          componentPin: 'L298N GND',
+          boardPin: '7.4V BAT (-)',
+          fromAnchor: 'BAT_GND',
+          toAnchor: 'L298N_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Battery negative to L298N', si: 'Battery (-) සිට L298N GND' }
+        },
+        {
+          id: 'm06-esp32-common-gnd',
+          componentPin: 'L298N GND',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'L298N_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'MANDATORY Common GND (BT is built-in!)', si: 'අනිවාර්ය Common GND (BT ඇතුළේම ඇත!)' }
+        }
       ]
     },
     code: {
@@ -750,17 +1604,208 @@ void loop() {
     },
     wiring: {
       uno: [
-        { componentPin: 'SG90 Signal (Orange)', boardPin: 'D9 (~PWM)', wireColor: 'amber', note: { en: 'Sweeps radar head', si: 'Radar එක කරකවන pin එක' } },
-        { componentPin: 'HC-SR04 TRIG / ECHO', boardPin: 'D10 / D11', wireColor: 'cyan', note: { en: 'Measures target cm', si: 'බාධකයට දුර මනී' } },
-        { componentPin: 'Alert Buzzer (+)', boardPin: 'D6', wireColor: 'purple', note: { en: 'Pings when target < 30cm', si: 'බාධකය < 30cm නම් නාද වේ' } },
-        { componentPin: 'VCC (5V) / Common GND', boardPin: '5V / GND', wireColor: 'red', note: { en: 'Use ext 5V if Uno resets', si: '5V සහ පොදු GND' } }
+        {
+          id: 'm07-uno-servo-sig',
+          componentPin: 'SG90 Signal (Orange)',
+          boardPin: 'D9',
+          fromAnchor: 'D9',
+          toAnchor: 'SERVO1_SIG',
+          signalType: 'output',
+          wireColor: 'amber',
+          note: { en: 'Sweeps radar head 15°–165°', si: 'Radar එක 15°–165° කරකවයි' }
+        },
+        {
+          id: 'm07-uno-servo-vcc',
+          componentPin: 'SG90 Red (+)',
+          boardPin: '5V',
+          fromAnchor: '5V',
+          toAnchor: 'SERVO1_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: '5V servo power (use Ext 5V if resets)', si: 'SG90 සඳහා 5V විදුලිය' }
+        },
+        {
+          id: 'm07-uno-servo-gnd',
+          componentPin: 'SG90 Brown (-)',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'SERVO1_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Servo ground return', si: 'Servo GND සම්බන්ධතාව' }
+        },
+        {
+          id: 'm07-uno-hcsr04-vcc',
+          componentPin: 'HC-SR04 VCC',
+          boardPin: '5V',
+          fromAnchor: '5V',
+          toAnchor: 'HCSR04_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: '5V ultrasonic power', si: 'HC-SR04 5V විදුලිය' }
+        },
+        {
+          id: 'm07-uno-hcsr04-gnd',
+          componentPin: 'HC-SR04 GND',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'HCSR04_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Ultrasonic ground return', si: 'HC-SR04 GND සම්බන්ධතාව' }
+        },
+        {
+          id: 'm07-uno-hcsr04-trig',
+          componentPin: 'HC-SR04 TRIG',
+          boardPin: 'D10',
+          fromAnchor: 'D10',
+          toAnchor: 'HCSR04_TRIG',
+          signalType: 'output',
+          wireColor: 'cyan',
+          note: { en: 'Ultrasonic sonar ping', si: 'Sonar Trigger සංඥාව' }
+        },
+        {
+          id: 'm07-uno-hcsr04-echo',
+          componentPin: 'HC-SR04 ECHO',
+          boardPin: 'D11',
+          fromAnchor: 'D11',
+          toAnchor: 'HCSR04_ECHO',
+          signalType: 'input',
+          wireColor: 'cyan',
+          note: { en: 'Measures target echo time', si: 'ඉලක්කයේ දුර කියවයි' }
+        },
+        {
+          id: 'm07-uno-buzzer-pos',
+          componentPin: 'Alert Buzzer (+)',
+          boardPin: 'D6',
+          fromAnchor: 'D6',
+          toAnchor: 'BUZZER_POS',
+          signalType: 'output',
+          wireColor: 'purple',
+          note: { en: 'Pings when target < 30cm', si: 'බාධකය < 30cm නම් නාද වේ' }
+        },
+        {
+          id: 'm07-uno-buzzer-gnd',
+          componentPin: 'Alert Buzzer (-)',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'BUZZER_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Buzzer ground return', si: 'Buzzer GND සම්බන්ධතාව' }
+        }
       ],
       esp32: [
-        { componentPin: 'SG90 Signal (Orange)', boardPin: 'GPIO 13', wireColor: 'amber', note: { en: 'ESP32Servo PWM output', si: 'ESP32Servo PWM පාලනය' } },
-        { componentPin: 'HC-SR04 TRIG', boardPin: 'GPIO 5', wireColor: 'cyan', note: { en: 'Ultrasonic Trigger', si: 'Ultrasonic Trigger' } },
-        { componentPin: 'HC-SR04 ECHO (1kΩ+2kΩ Divider!)', boardPin: 'GPIO 18', wireColor: 'green', note: { en: 'Safe 3.3V stepped echo', si: 'ආරක්ෂිත 3.3V Echo' } },
-        { componentPin: 'Alert Buzzer (+)', boardPin: 'GPIO 19', wireColor: 'purple', note: { en: 'Target lock ping', si: 'Target lock ශබ්දය' } },
-        { componentPin: 'All GND + 5V VIN', boardPin: 'GND / VIN', wireColor: 'black', note: { en: 'Common Ground', si: 'පොදු GND' } }
+        {
+          id: 'm07-esp32-servo-sig',
+          componentPin: 'SG90 Signal (Orange)',
+          boardPin: 'GPIO 13',
+          fromAnchor: 'GPIO13',
+          toAnchor: 'SERVO1_SIG',
+          signalType: 'output',
+          wireColor: 'amber',
+          note: { en: 'ESP32Servo PWM sweep', si: 'ESP32Servo PWM පාලනය' }
+        },
+        {
+          id: 'm07-esp32-servo-vcc',
+          componentPin: 'SG90 Red (+)',
+          boardPin: 'VIN (5V)',
+          fromAnchor: 'VIN',
+          toAnchor: 'SERVO1_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: '5V servo power from VIN', si: 'SG90 සඳහා 5V VIN බලය' }
+        },
+        {
+          id: 'm07-esp32-servo-gnd',
+          componentPin: 'SG90 Brown (-)',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'SERVO1_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Servo ground return', si: 'Servo GND සම්බන්ධතාව' }
+        },
+        {
+          id: 'm07-esp32-hcsr04-vcc',
+          componentPin: 'HC-SR04 VCC',
+          boardPin: 'VIN (5V)',
+          fromAnchor: 'VIN',
+          toAnchor: 'HCSR04_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: '5V ultrasonic supply', si: 'HC-SR04 5V විදුලිය' }
+        },
+        {
+          id: 'm07-esp32-hcsr04-gnd',
+          componentPin: 'HC-SR04 GND',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'HCSR04_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Ultrasonic ground return', si: 'HC-SR04 GND සම්බන්ධතාව' }
+        },
+        {
+          id: 'm07-esp32-hcsr04-trig',
+          componentPin: 'HC-SR04 TRIG',
+          boardPin: 'GPIO 5',
+          fromAnchor: 'GPIO5',
+          toAnchor: 'HCSR04_TRIG',
+          signalType: 'output',
+          wireColor: 'cyan',
+          note: { en: 'Ultrasonic Trigger output', si: 'Ultrasonic Trigger සංඥාව' }
+        },
+        {
+          id: 'm07-esp32-echo-div-in',
+          componentPin: '1kΩ Divider IN',
+          boardPin: 'HC-SR04 ECHO',
+          fromAnchor: 'HCSR04_ECHO',
+          toAnchor: 'DIVIDER_IN',
+          signalType: 'input',
+          wireColor: 'green',
+          note: { en: '5V Echo enters 1kΩ resistor', si: '5V Echo → 1kΩ Divider' }
+        },
+        {
+          id: 'm07-esp32-echo-div-out',
+          componentPin: 'Divider 3.3V Junction',
+          boardPin: 'GPIO 18',
+          fromAnchor: 'GPIO18',
+          toAnchor: 'DIVIDER_OUT',
+          signalType: 'input',
+          wireColor: 'green',
+          note: { en: 'Safe 3.3V Echo to GPIO 18', si: 'ආරක්ෂිත 3.3V Echo → GPIO 18' }
+        },
+        {
+          id: 'm07-esp32-div-gnd',
+          componentPin: '2kΩ Divider GND',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'DIVIDER_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: '2kΩ shunt to GND', si: '2kΩ Resistor → GND' }
+        },
+        {
+          id: 'm07-esp32-buzzer-pos',
+          componentPin: 'Alert Buzzer (+)',
+          boardPin: 'GPIO 19',
+          fromAnchor: 'GPIO19',
+          toAnchor: 'BUZZER_POS',
+          signalType: 'output',
+          wireColor: 'purple',
+          note: { en: 'Target lock ping output', si: 'Target lock ශබ්දය' }
+        },
+        {
+          id: 'm07-esp32-buzzer-gnd',
+          componentPin: 'Alert Buzzer (-)',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'BUZZER_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Buzzer ground return', si: 'Buzzer GND සම්බන්ධතාව' }
+        }
       ]
     },
     code: {
@@ -885,18 +1930,308 @@ void loop() {
     },
     wiring: {
       uno: [
-        { componentPin: 'Left IR Sensor OUT', boardPin: 'D2', wireColor: 'cyan', note: { en: '1 = Black Line, 0 = White', si: '1 = කළු ඉර, 0 = සුදු' } },
-        { componentPin: 'Right IR Sensor OUT', boardPin: 'D3', wireColor: 'amber', note: { en: '1 = Black Line, 0 = White', si: '1 = කළු ඉර, 0 = සුදු' } },
-        { componentPin: 'L298N ENA / ENB (PWM Speed)', boardPin: 'D9 / D10', wireColor: 'purple', note: { en: 'Controls smooth corner speed', si: 'වංගු වල වේගය පාලනය කරයි' } },
-        { componentPin: 'L298N IN1–IN4', boardPin: 'D4, D5, D6, D7', wireColor: 'green', note: { en: 'Motor directions', si: 'Motors දිශාවන්' } },
-        { componentPin: 'Common GND Rail', boardPin: 'Arduino GND', wireColor: 'black', note: { en: 'Battery + L298N + IR GND', si: 'සියලුම GND එකට' } }
+        {
+          id: 'm08-uno-irl-vcc',
+          componentPin: 'Left IR VCC',
+          boardPin: '5V',
+          fromAnchor: '5V',
+          toAnchor: 'IR_L_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: '5V power for Left IR', si: 'වම් IR Sensor 5V විදුලිය' }
+        },
+        {
+          id: 'm08-uno-irl-gnd',
+          componentPin: 'Left IR GND',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'IR_L_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Left IR ground', si: 'වම් IR GND' }
+        },
+        {
+          id: 'm08-uno-irl-out',
+          componentPin: 'Left IR OUT',
+          boardPin: 'D2',
+          fromAnchor: 'D2',
+          toAnchor: 'IR_L_OUT',
+          signalType: 'input',
+          wireColor: 'cyan',
+          note: { en: '1 = Black Line, 0 = White', si: '1 = කළු ඉර, 0 = සුදු' }
+        },
+        {
+          id: 'm08-uno-irr-vcc',
+          componentPin: 'Right IR VCC',
+          boardPin: '5V',
+          fromAnchor: '5V',
+          toAnchor: 'IR_R_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: '5V power for Right IR', si: 'දකුණු IR Sensor 5V විදුලිය' }
+        },
+        {
+          id: 'm08-uno-irr-gnd',
+          componentPin: 'Right IR GND',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'IR_R_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Right IR ground', si: 'දකුණු IR GND' }
+        },
+        {
+          id: 'm08-uno-irr-out',
+          componentPin: 'Right IR OUT',
+          boardPin: 'D3',
+          fromAnchor: 'D3',
+          toAnchor: 'IR_R_OUT',
+          signalType: 'input',
+          wireColor: 'amber',
+          note: { en: '1 = Black Line, 0 = White', si: '1 = කළු ඉර, 0 = සුදු' }
+        },
+        {
+          id: 'm08-uno-ena',
+          componentPin: 'L298N ENA (PWM)',
+          boardPin: 'D9',
+          fromAnchor: 'D9',
+          toAnchor: 'L298N_ENA',
+          signalType: 'output',
+          wireColor: 'purple',
+          note: { en: 'Left motor PWM speed control', si: 'වම් මෝටර් PWM වේග පාලනය' }
+        },
+        {
+          id: 'm08-uno-enb',
+          componentPin: 'L298N ENB (PWM)',
+          boardPin: 'D10',
+          fromAnchor: 'D10',
+          toAnchor: 'L298N_ENB',
+          signalType: 'output',
+          wireColor: 'purple',
+          note: { en: 'Right motor PWM speed control', si: 'දකුණු මෝටර් PWM වේග පාලනය' }
+        },
+        {
+          id: 'm08-uno-in1',
+          componentPin: 'L298N IN1',
+          boardPin: 'D4',
+          fromAnchor: 'D4',
+          toAnchor: 'L298N_IN1',
+          signalType: 'output',
+          wireColor: 'green',
+          note: { en: 'Left motor forward bit', si: 'වම් මෝටරය ඉදිරිපස' }
+        },
+        {
+          id: 'm08-uno-in2',
+          componentPin: 'L298N IN2',
+          boardPin: 'D5',
+          fromAnchor: 'D5',
+          toAnchor: 'L298N_IN2',
+          signalType: 'output',
+          wireColor: 'green',
+          note: { en: 'Left motor reverse bit', si: 'වම් මෝටරය පසුපස' }
+        },
+        {
+          id: 'm08-uno-in3',
+          componentPin: 'L298N IN3',
+          boardPin: 'D6',
+          fromAnchor: 'D6',
+          toAnchor: 'L298N_IN3',
+          signalType: 'output',
+          wireColor: 'green',
+          note: { en: 'Right motor forward bit', si: 'දකුණු මෝටරය ඉදිරිපස' }
+        },
+        {
+          id: 'm08-uno-in4',
+          componentPin: 'L298N IN4',
+          boardPin: 'D7',
+          fromAnchor: 'D7',
+          toAnchor: 'L298N_IN4',
+          signalType: 'output',
+          wireColor: 'green',
+          note: { en: 'Right motor reverse bit', si: 'දකුණු මෝටරය පසුපස' }
+        },
+        {
+          id: 'm08-uno-bat-pos',
+          componentPin: 'L298N 12V Input',
+          boardPin: '7.4V BAT (+)',
+          fromAnchor: 'BAT_POS',
+          toAnchor: 'L298N_12V',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: '7.4V battery motor supply', si: 'Motors සඳහා 7.4V Battery බලය' }
+        },
+        {
+          id: 'm08-uno-l298n-5v',
+          componentPin: 'L298N 5V Out',
+          boardPin: 'VIN',
+          fromAnchor: 'L298N_5V',
+          toAnchor: 'VIN',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: 'Regulated 5V feed to Uno', si: 'Uno වෙත 5V බල සැපයුම' }
+        },
+        {
+          id: 'm08-uno-bat-gnd',
+          componentPin: 'L298N GND',
+          boardPin: '7.4V BAT (-)',
+          fromAnchor: 'BAT_GND',
+          toAnchor: 'L298N_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Battery negative to L298N', si: 'Battery (-) සිට L298N GND' }
+        },
+        {
+          id: 'm08-uno-common-gnd',
+          componentPin: 'L298N GND',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'L298N_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'MANDATORY Common GND', si: 'අනිවාර්ය Common GND' }
+        }
       ],
       esp32: [
-        { componentPin: 'Left IR Sensor (3.3V VCC)', boardPin: 'GPIO 32', wireColor: 'cyan', note: { en: '3.3V safe digital input', si: '3.3V ආරක්ෂිත Input' } },
-        { componentPin: 'Right IR Sensor (3.3V VCC)', boardPin: 'GPIO 33', wireColor: 'amber', note: { en: '3.3V safe digital input', si: '3.3V ආරක්ෂිත Input' } },
-        { componentPin: 'L298N IN1 / IN2 (Left)', boardPin: 'GPIO 26 / 27', wireColor: 'green', note: { en: 'Left motor drive', si: 'වම් මෝටරය' } },
-        { componentPin: 'L298N IN3 / IN4 (Right)', boardPin: 'GPIO 14 / 12', wireColor: 'purple', note: { en: 'Right motor drive', si: 'දකුණු මෝටරය' } },
-        { componentPin: 'Common GND Rail', boardPin: 'ESP32 GND', wireColor: 'black', note: { en: 'Battery + L298N + IR GND', si: 'සියලුම GND එකට' } }
+        {
+          id: 'm08-esp32-irl-vcc',
+          componentPin: 'Left IR VCC',
+          boardPin: '3.3V',
+          fromAnchor: '3V3',
+          toAnchor: 'IR_L_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: '3.3V safe power for Left IR', si: 'වම් IR සඳහා ආරක්ෂිත 3.3V' }
+        },
+        {
+          id: 'm08-esp32-irl-gnd',
+          componentPin: 'Left IR GND',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'IR_L_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Left IR ground', si: 'වම් IR GND' }
+        },
+        {
+          id: 'm08-esp32-irl-out',
+          componentPin: 'Left IR OUT',
+          boardPin: 'GPIO 32',
+          fromAnchor: 'GPIO32',
+          toAnchor: 'IR_L_OUT',
+          signalType: 'input',
+          wireColor: 'cyan',
+          note: { en: '3.3V safe digital input', si: '3.3V ආරක්ෂිත Input' }
+        },
+        {
+          id: 'm08-esp32-irr-vcc',
+          componentPin: 'Right IR VCC',
+          boardPin: '3.3V',
+          fromAnchor: '3V3',
+          toAnchor: 'IR_R_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: '3.3V safe power for Right IR', si: 'දකුණු IR සඳහා ආරක්ෂිත 3.3V' }
+        },
+        {
+          id: 'm08-esp32-irr-gnd',
+          componentPin: 'Right IR GND',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'IR_R_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Right IR ground', si: 'දකුණු IR GND' }
+        },
+        {
+          id: 'm08-esp32-irr-out',
+          componentPin: 'Right IR OUT',
+          boardPin: 'GPIO 33',
+          fromAnchor: 'GPIO33',
+          toAnchor: 'IR_R_OUT',
+          signalType: 'input',
+          wireColor: 'amber',
+          note: { en: '3.3V safe digital input', si: '3.3V ආරක්ෂිත Input' }
+        },
+        {
+          id: 'm08-esp32-in1',
+          componentPin: 'L298N IN1',
+          boardPin: 'GPIO 26',
+          fromAnchor: 'GPIO26',
+          toAnchor: 'L298N_IN1',
+          signalType: 'output',
+          wireColor: 'green',
+          note: { en: 'Left motor forward bit', si: 'වම් මෝටරය ඉදිරිපස' }
+        },
+        {
+          id: 'm08-esp32-in2',
+          componentPin: 'L298N IN2',
+          boardPin: 'GPIO 27',
+          fromAnchor: 'GPIO27',
+          toAnchor: 'L298N_IN2',
+          signalType: 'output',
+          wireColor: 'green',
+          note: { en: 'Left motor reverse bit', si: 'වම් මෝටරය පසුපස' }
+        },
+        {
+          id: 'm08-esp32-in3',
+          componentPin: 'L298N IN3',
+          boardPin: 'GPIO 14',
+          fromAnchor: 'GPIO14',
+          toAnchor: 'L298N_IN3',
+          signalType: 'output',
+          wireColor: 'purple',
+          note: { en: 'Right motor forward bit', si: 'දකුණු මෝටරය ඉදිරිපස' }
+        },
+        {
+          id: 'm08-esp32-in4',
+          componentPin: 'L298N IN4',
+          boardPin: 'GPIO 12',
+          fromAnchor: 'GPIO12',
+          toAnchor: 'L298N_IN4',
+          signalType: 'output',
+          wireColor: 'purple',
+          note: { en: 'Right motor reverse bit', si: 'දකුණු මෝටරය පසුපස' }
+        },
+        {
+          id: 'm08-esp32-bat-pos',
+          componentPin: 'L298N 12V Input',
+          boardPin: '7.4V BAT (+)',
+          fromAnchor: 'BAT_POS',
+          toAnchor: 'L298N_12V',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: '7.4V battery motor supply', si: 'Motors සඳහා 7.4V Battery බලය' }
+        },
+        {
+          id: 'm08-esp32-l298n-5v',
+          componentPin: 'L298N 5V Out',
+          boardPin: 'VIN (5V)',
+          fromAnchor: 'L298N_5V',
+          toAnchor: 'VIN',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: '5V regulated feed to ESP32 VIN', si: 'ESP32 VIN එකට 5V සැපයුම' }
+        },
+        {
+          id: 'm08-esp32-bat-gnd',
+          componentPin: 'L298N GND',
+          boardPin: '7.4V BAT (-)',
+          fromAnchor: 'BAT_GND',
+          toAnchor: 'L298N_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Battery negative to L298N', si: 'Battery (-) සිට L298N GND' }
+        },
+        {
+          id: 'm08-esp32-common-gnd',
+          componentPin: 'L298N GND',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'L298N_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'MANDATORY Common GND', si: 'අනිවාර්ය Common GND' }
+        }
       ]
     },
     code: {
@@ -1009,16 +2344,308 @@ void loop() {
     },
     wiring: {
       uno: [
-        { componentPin: 'Base / Shoulder / Gripper Servos', boardPin: 'D9 / D10 / D11', wireColor: 'amber', note: { en: '3× PWM Servo Signals', si: 'Servo PWM Signals 3' } },
-        { componentPin: 'Potentiometers 1, 2, 3 Wipers', boardPin: 'A0 / A1 / A2', wireColor: 'cyan', note: { en: '10-bit 0–1023 → 0°–180°', si: '0–1023 → 0°–180° පරිවර්තනය' } },
-        { componentPin: 'All 3 Servo Red (+) Wires', boardPin: 'EXT 5V 2A (+)', wireColor: 'red', note: { en: 'Dedicated External 5V!', si: 'වෙනම External 5V!' } },
-        { componentPin: 'Ext 5V (-) + Servo Brown (-)', boardPin: 'Arduino GND', wireColor: 'black', note: { en: 'MANDATORY Common GND', si: 'අනිවාර්ය Common GND' } }
+        {
+          id: 'm09-uno-srv1-sig',
+          componentPin: 'Base Servo SIG',
+          boardPin: 'D9',
+          fromAnchor: 'D9',
+          toAnchor: 'SERVO1_SIG',
+          signalType: 'output',
+          wireColor: 'amber',
+          note: { en: 'Base turret PWM signal', si: 'Base Servo PWM සංඥාව' }
+        },
+        {
+          id: 'm09-uno-srv2-sig',
+          componentPin: 'Shoulder Servo SIG',
+          boardPin: 'D10',
+          fromAnchor: 'D10',
+          toAnchor: 'SERVO2_SIG',
+          signalType: 'output',
+          wireColor: 'amber',
+          note: { en: 'Shoulder lift PWM signal', si: 'Shoulder Servo PWM සංඥාව' }
+        },
+        {
+          id: 'm09-uno-srv3-sig',
+          componentPin: 'Gripper Servo SIG',
+          boardPin: 'D11',
+          fromAnchor: 'D11',
+          toAnchor: 'SERVO3_SIG',
+          signalType: 'output',
+          wireColor: 'amber',
+          note: { en: 'Claw gripper PWM signal', si: 'Gripper Servo PWM සංඥාව' }
+        },
+        {
+          id: 'm09-uno-pot1-wiper',
+          componentPin: 'Pot 1 Wiper (Base)',
+          boardPin: 'A0',
+          fromAnchor: 'A0',
+          toAnchor: 'POT1_WIPER',
+          signalType: 'input',
+          wireColor: 'cyan',
+          note: { en: '10-bit 0–1023 → Base angle', si: '0–1023 → Base කෝණය' }
+        },
+        {
+          id: 'm09-uno-pot2-wiper',
+          componentPin: 'Pot 2 Wiper (Shoulder)',
+          boardPin: 'A1',
+          fromAnchor: 'A1',
+          toAnchor: 'POT2_WIPER',
+          signalType: 'input',
+          wireColor: 'cyan',
+          note: { en: '10-bit 0–1023 → Lift angle', si: '0–1023 → Shoulder කෝණය' }
+        },
+        {
+          id: 'm09-uno-pot3-wiper',
+          componentPin: 'Pot 3 Wiper (Gripper)',
+          boardPin: 'A2',
+          fromAnchor: 'A2',
+          toAnchor: 'POT3_WIPER',
+          signalType: 'input',
+          wireColor: 'cyan',
+          note: { en: '10-bit 0–1023 → Claw angle', si: '0–1023 → Gripper කෝණය' }
+        },
+        {
+          id: 'm09-uno-pots-vcc',
+          componentPin: 'Pots 1–3 (+) Rail',
+          boardPin: '5V',
+          fromAnchor: '5V',
+          toAnchor: 'BB_5V',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: '5V ADC reference for 3 pots', si: 'Potentiometers 3 සඳහා 5V' }
+        },
+        {
+          id: 'm09-uno-pots-gnd',
+          componentPin: 'Pots 1–3 (-) Rail',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'BB_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Ground rail for all 3 pots', si: 'Potentiometers 3 පොදු GND' }
+        },
+        {
+          id: 'm09-uno-srv1-vcc',
+          componentPin: 'Base Servo Red (+)',
+          boardPin: 'EXT 5V 2A (+)',
+          fromAnchor: 'EXT_5V',
+          toAnchor: 'SERVO1_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: 'Dedicated External 5V 2A!', si: 'වෙනම External 5V 2A!' }
+        },
+        {
+          id: 'm09-uno-srv2-vcc',
+          componentPin: 'Shoulder Servo Red (+)',
+          boardPin: 'EXT 5V 2A (+)',
+          fromAnchor: 'EXT_5V',
+          toAnchor: 'SERVO2_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: 'Dedicated External 5V 2A!', si: 'වෙනම External 5V 2A!' }
+        },
+        {
+          id: 'm09-uno-srv3-vcc',
+          componentPin: 'Gripper Servo Red (+)',
+          boardPin: 'EXT 5V 2A (+)',
+          fromAnchor: 'EXT_5V',
+          toAnchor: 'SERVO3_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: 'Dedicated External 5V 2A!', si: 'වෙනම External 5V 2A!' }
+        },
+        {
+          id: 'm09-uno-srv1-gnd',
+          componentPin: 'Base Servo Brown (-)',
+          boardPin: 'EXT 5V 2A (-)',
+          fromAnchor: 'EXT_GND',
+          toAnchor: 'SERVO1_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Servo 1 ground return', si: 'Base Servo GND' }
+        },
+        {
+          id: 'm09-uno-srv2-gnd',
+          componentPin: 'Shoulder Servo Brown (-)',
+          boardPin: 'EXT 5V 2A (-)',
+          fromAnchor: 'EXT_GND',
+          toAnchor: 'SERVO2_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Servo 2 ground return', si: 'Shoulder Servo GND' }
+        },
+        {
+          id: 'm09-uno-srv3-gnd',
+          componentPin: 'Gripper Servo Brown (-)',
+          boardPin: 'EXT 5V 2A (-)',
+          fromAnchor: 'EXT_GND',
+          toAnchor: 'SERVO3_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Servo 3 ground return', si: 'Gripper Servo GND' }
+        },
+        {
+          id: 'm09-uno-common-gnd',
+          componentPin: 'External 5V 2A (-)',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'EXT_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'MANDATORY Common GND link', si: 'අනිවාර්ය Common GND සබැඳිය' }
+        }
       ],
       esp32: [
-        { componentPin: 'Base / Shoulder / Gripper Servos', boardPin: 'GPIO 13 / 12 / 14', wireColor: 'amber', note: { en: 'ESP32Servo PWM channels', si: 'ESP32Servo PWM signals' } },
-        { componentPin: 'Potentiometers (Powered at 3.3V!)', boardPin: 'GPIO 32 / 33 / 34', wireColor: 'cyan', note: { en: '12-bit 0–4095 → 0°–180°', si: '0–4095 → 0°–180° පරිවර්තනය' } },
-        { componentPin: 'All 3 Servo Red (+) Wires', boardPin: 'EXT 5V 2A (+)', wireColor: 'red', note: { en: 'Dedicated External 5V!', si: 'වෙනම External 5V!' } },
-        { componentPin: 'Ext 5V (-) + Servo Brown (-)', boardPin: 'ESP32 GND', wireColor: 'black', note: { en: 'MANDATORY Common GND', si: 'අනිවාර්ය Common GND' } }
+        {
+          id: 'm09-esp32-srv1-sig',
+          componentPin: 'Base Servo SIG',
+          boardPin: 'GPIO 13',
+          fromAnchor: 'GPIO13',
+          toAnchor: 'SERVO1_SIG',
+          signalType: 'output',
+          wireColor: 'amber',
+          note: { en: 'ESP32Servo Base PWM', si: 'Base Servo PWM සංඥාව' }
+        },
+        {
+          id: 'm09-esp32-srv2-sig',
+          componentPin: 'Shoulder Servo SIG',
+          boardPin: 'GPIO 12',
+          fromAnchor: 'GPIO12',
+          toAnchor: 'SERVO2_SIG',
+          signalType: 'output',
+          wireColor: 'amber',
+          note: { en: 'ESP32Servo Shoulder PWM', si: 'Shoulder Servo PWM සංඥාව' }
+        },
+        {
+          id: 'm09-esp32-srv3-sig',
+          componentPin: 'Gripper Servo SIG',
+          boardPin: 'GPIO 14',
+          fromAnchor: 'GPIO14',
+          toAnchor: 'SERVO3_SIG',
+          signalType: 'output',
+          wireColor: 'amber',
+          note: { en: 'ESP32Servo Gripper PWM', si: 'Gripper Servo PWM සංඥාව' }
+        },
+        {
+          id: 'm09-esp32-pot1-wiper',
+          componentPin: 'Pot 1 Wiper (Base)',
+          boardPin: 'GPIO 32',
+          fromAnchor: 'GPIO32',
+          toAnchor: 'POT1_WIPER',
+          signalType: 'input',
+          wireColor: 'cyan',
+          note: { en: '12-bit ADC1 0–4095 → Base', si: '0–4095 → Base කෝණය' }
+        },
+        {
+          id: 'm09-esp32-pot2-wiper',
+          componentPin: 'Pot 2 Wiper (Shoulder)',
+          boardPin: 'GPIO 33',
+          fromAnchor: 'GPIO33',
+          toAnchor: 'POT2_WIPER',
+          signalType: 'input',
+          wireColor: 'cyan',
+          note: { en: '12-bit ADC1 0–4095 → Lift', si: '0–4095 → Shoulder කෝණය' }
+        },
+        {
+          id: 'm09-esp32-pot3-wiper',
+          componentPin: 'Pot 3 Wiper (Gripper)',
+          boardPin: 'GPIO 34',
+          fromAnchor: 'GPIO34',
+          toAnchor: 'POT3_WIPER',
+          signalType: 'input',
+          wireColor: 'cyan',
+          note: { en: '12-bit ADC1 0–4095 → Claw', si: '0–4095 → Gripper කෝණය' }
+        },
+        {
+          id: 'm09-esp32-pots-vcc',
+          componentPin: 'Pots 1–3 (+) Rail',
+          boardPin: '3.3V',
+          fromAnchor: '3V3',
+          toAnchor: 'BB_5V',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: '3.3V safe reference for ADC1 pots', si: 'Potentiometers 3ට ආරක්ෂිත 3.3V' }
+        },
+        {
+          id: 'm09-esp32-pots-gnd',
+          componentPin: 'Pots 1–3 (-) Rail',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'BB_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Ground rail for all 3 pots', si: 'Potentiometers 3 පොදු GND' }
+        },
+        {
+          id: 'm09-esp32-srv1-vcc',
+          componentPin: 'Base Servo Red (+)',
+          boardPin: 'EXT 5V 2A (+)',
+          fromAnchor: 'EXT_5V',
+          toAnchor: 'SERVO1_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: 'Dedicated External 5V 2A!', si: 'වෙනම External 5V 2A!' }
+        },
+        {
+          id: 'm09-esp32-srv2-vcc',
+          componentPin: 'Shoulder Servo Red (+)',
+          boardPin: 'EXT 5V 2A (+)',
+          fromAnchor: 'EXT_5V',
+          toAnchor: 'SERVO2_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: 'Dedicated External 5V 2A!', si: 'වෙනම External 5V 2A!' }
+        },
+        {
+          id: 'm09-esp32-srv3-vcc',
+          componentPin: 'Gripper Servo Red (+)',
+          boardPin: 'EXT 5V 2A (+)',
+          fromAnchor: 'EXT_5V',
+          toAnchor: 'SERVO3_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: 'Dedicated External 5V 2A!', si: 'වෙනම External 5V 2A!' }
+        },
+        {
+          id: 'm09-esp32-srv1-gnd',
+          componentPin: 'Base Servo Brown (-)',
+          boardPin: 'EXT 5V 2A (-)',
+          fromAnchor: 'EXT_GND',
+          toAnchor: 'SERVO1_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Servo 1 ground return', si: 'Base Servo GND' }
+        },
+        {
+          id: 'm09-esp32-srv2-gnd',
+          componentPin: 'Shoulder Servo Brown (-)',
+          boardPin: 'EXT 5V 2A (-)',
+          fromAnchor: 'EXT_GND',
+          toAnchor: 'SERVO2_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Servo 2 ground return', si: 'Shoulder Servo GND' }
+        },
+        {
+          id: 'm09-esp32-srv3-gnd',
+          componentPin: 'Gripper Servo Brown (-)',
+          boardPin: 'EXT 5V 2A (-)',
+          fromAnchor: 'EXT_GND',
+          toAnchor: 'SERVO3_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Servo 3 ground return', si: 'Gripper Servo GND' }
+        },
+        {
+          id: 'm09-esp32-common-gnd',
+          componentPin: 'External 5V 2A (-)',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'EXT_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'MANDATORY Common GND link', si: 'අනිවාර්ය Common GND සබැඳිය' }
+        }
       ]
     },
     code: {
@@ -1120,17 +2747,228 @@ void loop() {
     },
     wiring: {
       uno: [
-        { componentPin: 'Turret SG90 Signal', boardPin: 'D9 (~PWM)', wireColor: 'amber', note: { en: 'Tracks locked angle', si: 'ඉලක්කය වෙත හැරේ' } },
-        { componentPin: 'HC-SR04 TRIG / ECHO', boardPin: 'D10 / D11', wireColor: 'cyan', note: { en: 'Target distance scan', si: 'ඉලක්කයේ දුර මනී' } },
-        { componentPin: 'Lock LED + Buzzer', boardPin: 'D6', wireColor: 'red', note: { en: 'Fires on Target Lock', si: 'Target Lock වූ විට දැල්වේ' } },
-        { componentPin: '5V / Common GND', boardPin: '5V / GND', wireColor: 'black', note: { en: 'Shared Ground', si: 'පොදු GND' } }
+        {
+          id: 'm10-uno-servo-sig',
+          componentPin: 'Turret SG90 Signal',
+          boardPin: 'D9',
+          fromAnchor: 'D9',
+          toAnchor: 'SERVO1_SIG',
+          signalType: 'output',
+          wireColor: 'amber',
+          note: { en: 'Tracks locked target angle', si: 'ඉලක්කය වෙත Turret එක හරවයි' }
+        },
+        {
+          id: 'm10-uno-servo-vcc',
+          componentPin: 'Turret SG90 Red (+)',
+          boardPin: '5V',
+          fromAnchor: '5V',
+          toAnchor: 'SERVO1_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: '5V turret servo power', si: 'Turret Servo 5V විදුලිය' }
+        },
+        {
+          id: 'm10-uno-servo-gnd',
+          componentPin: 'Turret SG90 Brown (-)',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'SERVO1_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Servo ground return', si: 'Servo GND සම්බන්ධතාව' }
+        },
+        {
+          id: 'm10-uno-hcsr04-vcc',
+          componentPin: 'HC-SR04 VCC',
+          boardPin: '5V',
+          fromAnchor: '5V',
+          toAnchor: 'HCSR04_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: '5V ultrasonic power', si: 'HC-SR04 5V විදුලිය' }
+        },
+        {
+          id: 'm10-uno-hcsr04-gnd',
+          componentPin: 'HC-SR04 GND',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'HCSR04_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Ultrasonic ground return', si: 'HC-SR04 GND සම්බන්ධතාව' }
+        },
+        {
+          id: 'm10-uno-hcsr04-trig',
+          componentPin: 'HC-SR04 TRIG',
+          boardPin: 'D10',
+          fromAnchor: 'D10',
+          toAnchor: 'HCSR04_TRIG',
+          signalType: 'output',
+          wireColor: 'cyan',
+          note: { en: 'Target distance trigger', si: 'ඉලක්ක දුර Trigger සංඥාව' }
+        },
+        {
+          id: 'm10-uno-hcsr04-echo',
+          componentPin: 'HC-SR04 ECHO',
+          boardPin: 'D11',
+          fromAnchor: 'D11',
+          toAnchor: 'HCSR04_ECHO',
+          signalType: 'input',
+          wireColor: 'cyan',
+          note: { en: 'Returning target echo', si: 'ආපසු එන Echo සංඥාව' }
+        },
+        {
+          id: 'm10-uno-lock-led',
+          componentPin: 'Lock LED (+) via 220Ω',
+          boardPin: 'D6',
+          fromAnchor: 'D6',
+          toAnchor: 'ALERT_LED_IN',
+          signalType: 'output',
+          wireColor: 'red',
+          note: { en: 'Illuminates on Target Lock', si: 'Target Lock වූ විට දැල්වේ' }
+        },
+        {
+          id: 'm10-uno-buzzer-pos',
+          componentPin: 'Lock Buzzer (+)',
+          boardPin: 'D6',
+          fromAnchor: 'D6',
+          toAnchor: 'BUZZER_POS',
+          signalType: 'output',
+          wireColor: 'purple',
+          note: { en: 'Sounds on Target Lock', si: 'Target Lock ශබ්දය' }
+        },
+        {
+          id: 'm10-uno-alarm-gnd',
+          componentPin: 'LED & Buzzer (-) Rail',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'BB_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Shared ground for LED & Buzzer', si: 'LED සහ Buzzer පොදු GND' }
+        }
       ],
       esp32: [
-        { componentPin: 'Turret SG90 Signal', boardPin: 'GPIO 13', wireColor: 'amber', note: { en: 'ESP32Servo tracking', si: 'ESP32Servo පාලනය' } },
-        { componentPin: 'HC-SR04 TRIG / ECHO (Divider!)', boardPin: 'GPIO 5 / 18', wireColor: 'cyan', note: { en: '3.3V safe Echo Divider', si: '3.3V ආරක්ෂිත Echo' } },
-        { componentPin: 'Lock LED + Buzzer', boardPin: 'GPIO 19', wireColor: 'red', note: { en: 'Target Lock indicator', si: 'Target Lock සංඥාව' } },
-        { componentPin: 'Wi-Fi Telemetry WebServer', boardPin: '2.4GHz Wi-Fi', wireColor: 'purple', note: { en: 'Streams JSON over HTTP', si: 'HTTP JSON Telemetry' } },
-        { componentPin: 'Ext 5V + Common GND', boardPin: 'VIN / GND', wireColor: 'black', note: { en: 'Shared Ground', si: 'පොදු GND' } }
+        {
+          id: 'm10-esp32-servo-sig',
+          componentPin: 'Turret SG90 Signal',
+          boardPin: 'GPIO 13',
+          fromAnchor: 'GPIO13',
+          toAnchor: 'SERVO1_SIG',
+          signalType: 'output',
+          wireColor: 'amber',
+          note: { en: 'ESP32Servo auto-tracking PWM', si: 'ESP32Servo Turret පාලනය' }
+        },
+        {
+          id: 'm10-esp32-servo-vcc',
+          componentPin: 'Turret SG90 Red (+)',
+          boardPin: 'VIN (5V)',
+          fromAnchor: 'VIN',
+          toAnchor: 'SERVO1_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: '5V turret servo supply', si: 'Turret Servo 5V විදුලිය' }
+        },
+        {
+          id: 'm10-esp32-servo-gnd',
+          componentPin: 'Turret SG90 Brown (-)',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'SERVO1_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Servo ground return', si: 'Servo GND සම්බන්ධතාව' }
+        },
+        {
+          id: 'm10-esp32-hcsr04-vcc',
+          componentPin: 'HC-SR04 VCC',
+          boardPin: 'VIN (5V)',
+          fromAnchor: 'VIN',
+          toAnchor: 'HCSR04_VCC',
+          signalType: 'power',
+          wireColor: 'red',
+          note: { en: '5V ultrasonic supply', si: 'HC-SR04 5V විදුලිය' }
+        },
+        {
+          id: 'm10-esp32-hcsr04-gnd',
+          componentPin: 'HC-SR04 GND',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'HCSR04_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Ultrasonic ground return', si: 'HC-SR04 GND සම්බන්ධතාව' }
+        },
+        {
+          id: 'm10-esp32-hcsr04-trig',
+          componentPin: 'HC-SR04 TRIG',
+          boardPin: 'GPIO 5',
+          fromAnchor: 'GPIO5',
+          toAnchor: 'HCSR04_TRIG',
+          signalType: 'output',
+          wireColor: 'cyan',
+          note: { en: 'Target distance trigger', si: 'ඉලක්ක දුර Trigger සංඥාව' }
+        },
+        {
+          id: 'm10-esp32-echo-div-in',
+          componentPin: '1kΩ Divider IN',
+          boardPin: 'HC-SR04 ECHO',
+          fromAnchor: 'HCSR04_ECHO',
+          toAnchor: 'DIVIDER_IN',
+          signalType: 'input',
+          wireColor: 'cyan',
+          note: { en: '5V Echo enters 1kΩ resistor', si: '5V Echo → 1kΩ Divider' }
+        },
+        {
+          id: 'm10-esp32-echo-div-out',
+          componentPin: 'Divider 3.3V Junction',
+          boardPin: 'GPIO 18',
+          fromAnchor: 'GPIO18',
+          toAnchor: 'DIVIDER_OUT',
+          signalType: 'input',
+          wireColor: 'cyan',
+          note: { en: '3.3V safe Echo to GPIO 18', si: 'ආරක්ෂිත 3.3V Echo → GPIO 18' }
+        },
+        {
+          id: 'm10-esp32-div-gnd',
+          componentPin: '2kΩ Divider GND',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'DIVIDER_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: '2kΩ shunt to GND', si: '2kΩ Resistor → GND' }
+        },
+        {
+          id: 'm10-esp32-lock-led',
+          componentPin: 'Lock LED (+) via 220Ω',
+          boardPin: 'GPIO 19',
+          fromAnchor: 'GPIO19',
+          toAnchor: 'ALERT_LED_IN',
+          signalType: 'output',
+          wireColor: 'red',
+          note: { en: 'Illuminates on Target Lock', si: 'Target Lock වූ විට දැල්වේ' }
+        },
+        {
+          id: 'm10-esp32-buzzer-pos',
+          componentPin: 'Lock Buzzer (+)',
+          boardPin: 'GPIO 19',
+          fromAnchor: 'GPIO19',
+          toAnchor: 'BUZZER_POS',
+          signalType: 'output',
+          wireColor: 'purple',
+          note: { en: 'Sounds on Target Lock', si: 'Target Lock ශබ්දය' }
+        },
+        {
+          id: 'm10-esp32-alarm-gnd',
+          componentPin: 'LED & Buzzer (-) Rail',
+          boardPin: 'GND',
+          fromAnchor: 'GND',
+          toAnchor: 'BB_GND',
+          signalType: 'gnd',
+          wireColor: 'black',
+          note: { en: 'Shared ground (Wi-Fi is built-in!)', si: 'පොදු GND (Wi-Fi ඇතුළේම ඇත!)' }
+        }
       ]
     },
     code: {
