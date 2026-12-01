@@ -806,7 +806,8 @@ export const MissionHangarTab: React.FC = () => {
                 <div className="flex items-center gap-2 rounded-md border border-spark/60 bg-spark/15 px-2.5 py-1 text-[11px] font-mono font-bold text-spark">
                   <Crosshair className="h-3.5 w-3.5 shrink-0" />
                   <span>
-                    {cv.tracingWire[lang]} #{highlightedWireIndex + 1}: {wiring[highlightedWireIndex].boardPin}
+                    {cv.tracingWire[lang]} #{highlightedWireIndex + 1}: {wiring[highlightedWireIndex].boardPin} →{' '}
+                    {wiring[highlightedWireIndex].componentPin}
                   </span>
                   {lockedWireIndex !== null && (
                     <button
@@ -842,38 +843,39 @@ export const MissionHangarTab: React.FC = () => {
               />
             ) : (
               (() => {
-                const svgH = Math.max(195, 86 + wiring.length * 22);
-                const boxH = svgH - 32;
+                const rowStep = 24;
+                const svgH = Math.max(200, 96 + wiring.length * rowStep);
+                const boxH = svgH - 28;
                 return (
                   <div className="rounded-xl border border-slate-800 bg-[#050811] p-4 max-h-[420px] overflow-y-auto">
-                    <svg viewBox={`0 0 360 ${svgH}`} className="w-full h-auto">
+                    <svg viewBox={`0 0 420 ${svgH}`} className="w-full h-auto">
                       <rect
                         x="8"
-                        y="16"
-                        width="118"
+                        y="14"
+                        width="142"
                         height={boxH}
                         rx="10"
                         fill={board === 'uno' ? '#0C3B4E' : '#1E1B18'}
                         stroke={board === 'uno' ? '#00F0FF' : '#FFB800'}
                         strokeWidth="2"
                       />
-                      <text x="67" y="40" textAnchor="middle" fill="#FFFFFF" fontSize="10.5" fontWeight="bold">
+                      <text x="79" y="38" textAnchor="middle" fill="#FFFFFF" fontSize="10.5" fontWeight="bold">
                         {board === 'uno' ? 'ARDUINO UNO' : 'ESP32 DEVKIT'}
                       </text>
-                      <text x="67" y="55" textAnchor="middle" fill="#94A3B8" fontSize="8.5">
+                      <text x="79" y="53" textAnchor="middle" fill="#94A3B8" fontSize="8.5">
                         {board === 'uno' ? '5V LOGIC' : '3.3V LOGIC'}
                       </text>
 
-                      <rect x="234" y="16" width="118" height={boxH} rx="10" fill="#111827" stroke="#A855F7" strokeWidth="2" />
-                      <text x="293" y="40" textAnchor="middle" fill="#E9D5FF" fontSize="9.5" fontWeight="bold">
+                      <rect x="270" y="14" width="142" height={boxH} rx="10" fill="#111827" stroke="#A855F7" strokeWidth="2" />
+                      <text x="341" y="38" textAnchor="middle" fill="#E9D5FF" fontSize="9.5" fontWeight="bold">
                         {mission.codeName}
                       </text>
-                      <text x="293" y="55" textAnchor="middle" fill="#94A3B8" fontSize="8">
-                        {wiring.length} WIRES
+                      <text x="341" y="53" textAnchor="middle" fill="#94A3B8" fontSize="8">
+                        {wiring.length} ATOMIC WIRES
                       </text>
 
                       {wiring.map((w, idx) => {
-                        const y = 78 + idx * 22;
+                        const y = 78 + idx * rowStep;
                         const isIsolated = highlightedWireIndex !== null;
                         const isActive = highlightedWireIndex === idx;
                         const opacity = isIsolated ? (isActive ? 1 : 0.22) : 1;
@@ -890,20 +892,20 @@ export const MissionHangarTab: React.FC = () => {
                             }}
                           >
                             <line
-                              x1="126"
+                              x1="150"
                               y1={y}
-                              x2="234"
+                              x2="270"
                               y2={y}
                               stroke={WIRE_COLOR_HEX[w.wireColor]}
                               strokeWidth={isActive ? '4.5' : '2.5'}
                             />
-                            <circle cx="126" cy={y} r={isActive ? '4.5' : '3.5'} fill={WIRE_COLOR_HEX[w.wireColor]} />
-                            <circle cx="234" cy={y} r={isActive ? '4.5' : '3.5'} fill={WIRE_COLOR_HEX[w.wireColor]} />
-                            <text x="119" y={y + 3} textAnchor="end" fill="#E2E8F0" fontSize="7.5" fontFamily="monospace">
-                              {w.boardPin.slice(0, 14)}
+                            <circle cx="150" cy={y} r={isActive ? '4.5' : '3.5'} fill={WIRE_COLOR_HEX[w.wireColor]} />
+                            <circle cx="270" cy={y} r={isActive ? '4.5' : '3.5'} fill={WIRE_COLOR_HEX[w.wireColor]} />
+                            <text x="142" y={y + 3} textAnchor="end" fill="#E2E8F0" fontSize="7.5" fontFamily="monospace">
+                              {w.boardPin.slice(0, 18)}
                             </text>
-                            <text x="241" y={y + 3} textAnchor="start" fill="#CBD5E1" fontSize="7.5" fontFamily="monospace">
-                              {w.componentPin.slice(0, 15)}
+                            <text x="278" y={y + 3} textAnchor="start" fill="#CBD5E1" fontSize="7.5" fontFamily="monospace">
+                              {w.componentPin.slice(0, 19)}
                             </text>
                           </g>
                         );
