@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    background-color: #070B14;
+    color: #E2E8F0;
+    overflow-x: hidden;
+  }
+
+  /* Sinhala typography readability upgrade: prevents vertical clipping of pillam (vowel signs) */
+  [data-lang="si"] {
+    font-family: 'Noto Sans Sinhala', 'Inter', sans-serif;
+    line-height: 1.75;
+    letter-spacing: 0.01em;
+  }
+
+  [data-lang="si"] .font-hud {
+    font-family: 'Noto Sans Sinhala', 'Orbitron', sans-serif;
+    letter-spacing: 0.02em;
+  }
+
+  [data-lang="en"] .font-hud {
+    font-family: 'Orbitron', sans-serif;
+    letter-spacing: 0.06em;
+  }
+}
+
+.cyber-panel {
+  background: linear-gradient(155deg, rgba(17, 24, 39, 0.92), rgba(7, 11, 20, 0.96));
+  border: 1px solid rgba(0, 240, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 30px rgba(0, 0, 0, 0.45);
+}
+
+.cyber-panel-amber {
+  background: linear-gradient(155deg, rgba(24, 24, 32, 0.92), rgba(11, 14, 22, 0.96));
+  border: 1px solid rgba(255, 184, 0, 0.3);
+}
+
+.cyber-grid-overlay {
+  background-image:
+    linear-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.chamfer-btn {
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #070B14;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 240, 255, 0.3);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 240, 255, 0.55);
+}
